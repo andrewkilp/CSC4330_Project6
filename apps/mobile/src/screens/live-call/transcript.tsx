@@ -30,10 +30,13 @@ function TranscriptTurn({
   turn,
   businessTag,
   provisional = false,
+  line,
 }: {
   turn: Turn;
   businessTag: string;
   provisional?: boolean;
+  // Sample-only reference number (#92); absent unless the toggle is on.
+  line?: number;
 }) {
   const stacked = useWindowDimensions().fontScale >= LARGE_TEXT;
   const speaker = turn.speaker === "assistant" ? "AI" : "Business";
@@ -43,8 +46,18 @@ function TranscriptTurn({
       style={[s.turn, stacked && s.stacked]}
       // Read as one item: speaker, time and words, instead of three fragments.
       accessible
-      accessibilityLabel={`${speaker}${provisional ? ", still being transcribed" : ""}, at ${clockLabel(turn.started_at_ms)}: ${turn.text || "listening"}`}
+      accessibilityLabel={`${line === undefined ? "" : `Line ${line}, `}${speaker}${provisional ? ", still being transcribed" : ""}, at ${clockLabel(turn.started_at_ms)}: ${turn.text || "listening"}`}
     >
+      {line !== undefined && (
+        <AppText
+          variant="mono"
+          tone="muted"
+          testID={`line-${line}`}
+          style={s.line}
+        >
+          {String(line).padStart(2, "0")}
+        </AppText>
+      )}
       <Timestamp ms={turn.started_at_ms} />
       <View style={[s.body, turn.speaker === "business" && s.business]}>
         <View style={s.tagRow}>
@@ -87,6 +100,9 @@ export function Transcript({
   const lastOffset = useRef(0);
   const [away, setAway] = useState(false);
   const [unread, setUnread] = useState(false);
+  // Session-only: plain component state, so leaving the preview clears it.
+  const [numbered, setNumbered] = useState(false);
+  const showNumbers = preview && numbered;
   return (
     <View style={s.container}>
       <AppText variant="label" tone="muted">
@@ -94,6 +110,16 @@ export function Transcript({
           ? "ON THE LINE / SAMPLE TRANSCRIPT"
           : "ON THE LINE / TRANSCRIPT"}
       </AppText>
+      {preview && (
+        <Button
+          label={numbered ? "Hide line numbers" : "Show line numbers"}
+          variant="secondary"
+          aria-pressed={numbered}
+          accessibilityState={{ selected: numbered }}
+          style={s.lineToggle}
+          onPress={() => setNumbered((on) => !on)}
+        />
+      )}
       <ScrollView
         ref={scroll}
         testID="transcript-scroll"
@@ -128,8 +154,13 @@ export function Transcript({
         {finalized.length === 0 && (
           <AppText tone="muted">No finalized speech yet.</AppText>
         )}
-        {finalized.map((turn) => (
-          <TranscriptTurn key={turn.id} turn={turn} businessTag={businessTag} />
+        {finalized.map((turn, index) => (
+          <TranscriptTurn
+            key={turn.id}
+            turn={turn}
+            businessTag={businessTag}
+            line={showNumbers ? index + 1 : undefined}
+          />
         ))}
         {provisional.length > 0 && (
           <View testID="provisional-turns" style={s.provisional}>
@@ -166,6 +197,8 @@ export function Transcript({
 }
 const s = StyleSheet.create({
   container: { gap: 16, minWidth: 0 },
+  lineToggle: { alignSelf: "flex-start" },
+  line: { minWidth: 24 },
   scroll: { height: 420, flexGrow: 0 },
   content: { gap: 28, paddingVertical: 12, paddingRight: 8 },
   turn: { flexDirection: "row", gap: 12 },
