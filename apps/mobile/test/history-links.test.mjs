@@ -8,7 +8,7 @@ import {
 
 const id = "00000000-0000-4000-8000-000000000010";
 
-test("drafts open the draft, active calls resume, finished calls show the record", () => {
+test("drafts open the draft, active calls resume, finished calls open the summary", () => {
   assert.deepEqual(historyAction({ id, status: "draft" }), {
     label: "Open draft",
     href: `/calls/${id}`,
@@ -19,7 +19,10 @@ test("drafts open the draft, active calls resume, finished calls show the record
       href: `/calls/${id}?live=1`,
     });
   for (const status of ["ended", "failed", "cancelled"])
-    assert.equal(historyAction({ id, status }).label, "View call");
+    assert.deepEqual(historyAction({ id, status }), {
+      label: "View summary",
+      href: `/calls/${id}/summary`,
+    });
 });
 
 test("mock and real calls are always labelled", () => {

@@ -13,6 +13,7 @@ import (
 	"github.com/andrewkilp/CSC4330_Project6/packages/go/handlers/history"
 	"github.com/andrewkilp/CSC4330_Project6/packages/go/handlers/providers"
 	"github.com/andrewkilp/CSC4330_Project6/packages/go/handlers/session"
+	"github.com/andrewkilp/CSC4330_Project6/packages/go/handlers/summary"
 	"github.com/andrewkilp/CSC4330_Project6/packages/go/telephony"
 )
 
@@ -69,6 +70,13 @@ func configuredRouterWithStart(environment string, store calls.DraftStore, origi
 		historyStore = hs
 	}
 	if err := history.Register(mux, history.Config{Store: historyStore, RequireOwner: sessions.RequireOwner}); err != nil {
+		return nil, err
+	}
+	var summaryStore summary.Store
+	if ss, ok := store.(summary.Store); ok && store != nil {
+		summaryStore = ss
+	}
+	if err := summary.Register(mux, summary.Config{Store: summaryStore, RequireOwner: sessions.RequireOwner}); err != nil {
 		return nil, err
 	}
 	if err := registerApprovals(mux, store, sessions, origin, environment == "" || environment == "development", rt.publish); err != nil {

@@ -148,6 +148,17 @@ export default function ConnectedCall({ id }: { id: string }) {
               </View>
             ) : null}
           </View>
+          {call &&
+          (call.status === "ended" ||
+            call.status === "failed" ||
+            call.status === "cancelled") ? (
+            <Button
+              label="View call summary"
+              onPress={() =>
+                router.push(`/calls/${encodeURIComponent(call.id)}/summary`)
+              }
+            />
+          ) : null}
           <AppText
             tone={
               update?.status === "unauthenticated" || update?.status === "error"

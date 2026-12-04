@@ -1,4 +1,4 @@
-// Where each call in the history leads (#33). Pure, so Node tests run it.
+// Where each call in the history leads (#33; finished calls open the #39 summary). Pure, so Node tests run it.
 import type { Call, CallStatus } from "@switchboard/api";
 
 export type HistoryAction = { label: string; href: string };
@@ -13,7 +13,7 @@ export function historyAction(
     return { label: "Open draft", href: `/calls/${id}` };
   if (ACTIVE.includes(call.status))
     return { label: "Return to call", href: `/calls/${id}?live=1` };
-  return { label: "View call", href: `/calls/${id}?live=1` };
+  return { label: "View summary", href: `/calls/${id}/summary` };
 }
 
 export function modeBadge(mode: Call["mode"]) {

@@ -208,3 +208,31 @@ Pause and End stay docked above the keyboard, and on short screens or with large
 | Draft, active and finished calls with mode and status badges | [390](design/history/history-list-390.png), [1440](design/history/history-list-1440.png) |
 
 Each row was opened in the browser: the draft led to the draft screen, the live call to the live screen, and the cancelled call to its read-only record. A browser without a session sees the empty state instead of an error. If the server is unreachable, the page shows a retry action.
+
+## Post-call summary (#39)
+
+`GET /v1/calls/{id}/summary` (`packages/go/handlers/summary`) builds the summary from one consistent snapshot with `packages/go/conversation/summary`. The call must be ended, failed or cancelled; any earlier status is `409 conflict` on `status`. The summary is deterministic and reads only finalized business turns:
+- **Confirmed** needs a business turn that confirms the booking. That turn is the evidence.
+- **Assistant speech never confirms anything.** That covers suggestions, approvals and instructions.
+- **Details come only from the confirming business turn:** time, weekday, party size and reference. Anything the business did not say stays absent. The goal's time zone and requested service are carried as descriptions of the request.
+- **Unresolved questions** are business questions the assistant deferred or never answered.
+
+The summary is computed on read. No `summary.ready` event is stored yet.
+
+| Evidence | Command or file |
+| --- | --- |
+| Confirmed reservation fixture: outcome, the business evidence turn, 8:45 PM, party of 4 and `BLB-2048` match `docs/fixtures/restaurant-time-conflict.json` | `go test -run Confirmed ./summary/` in `packages/go/conversation` |
+| Incomplete appointment fixture: `needs_follow_up`, cites the refusal, no time or reference invented | `go test -run Incomplete ./summary/` |
+| Assistant claims a booking, partial turns, a withdrawn confirmation, declined, failed and cancelled | `go test ./summary/` |
+| 409 before the call ends, 404 for another owner or a bad id, 503 without leaking storage errors | `go test ./summary/` in `packages/go/handlers` |
+| Client parsing; a live call is reported as a `status` conflict | `node --test test/summary.test.mjs` in `packages/ts/api` |
+| Detail rows show unknowns as "Not confirmed on the call" | `node --test test/summary-text.test.mjs` in `apps/mobile` |
+| Confirmed mock reservation with evidence highlighted in the transcript | [390](design/summary/summary-confirmed-390.png), [1440](design/summary/summary-confirmed-1440.png) |
+| Appointment ended before confirmation: needs follow-up, nothing invented | [390](design/summary/summary-follow-up-390.png), [1440](design/summary/summary-follow-up-1440.png) |
+
+Browser checks:
+- While the call was live, opening `/calls/{id}/summary` showed "This call is still in progress."
+- After the call ended, **View call summary** on the live screen opened the summary.
+- **Show in transcript** scrolled to the evidence turn and outlined it.
+- **View summary** in the history opened a finished call's summary.
+- The private instruction never appears in the transcript or the summary.
