@@ -48,9 +48,19 @@ func Terminal(status string) bool {
 }
 
 var (
-	confirmCue = regexp.MustCompile(`(?i)\b(you'?re|you are) (all set|booked|confirmed)\b|\bconfirmation (number |code )?(is|:)|\b(reference|booking) (number )?(is|:)|\bbooked (you|it|for)\b|^done[:,.]|\bwe'?ve booked\b|\bis confirmed\b`)
-	declineCue = regexp.MustCompile(`(?i)\b(can'?t|cannot|can not|unable to|won'?t be able|no availability|not available|fully booked|we'?re closed|don'?t take)\b`)
-	callBack   = regexp.MustCompile(`(?i)\bcall (us |me )?back\b|\bcallback\b`)
+	confirmCue = regexp.MustCompile(`(?i)\b(?:you['’]re|you are) (?:all set|set for|booked|confirmed)\b|` +
+		`\b(?:your|the) (?:booking|reservation|appointment) (?:is|has been) confirmed\b|` +
+		`\b(?:i|we)(?: have|['’]ve)? booked (?:you|it|a table|the appointment)\b|` +
+		`^done[:,]\s*(?:a|your|the)\s+(?:table|reservation|appointment|booking)\b`)
+	// Keep periods within text such as "p.m." and retain question marks.
+	statements       = regexp.MustCompile(`[^.!?]+(?:\.[[:alnum:]][^.!?]*)*[.!?]*`)
+	uncertainBooking = regexp.MustCompile(`(?i)\b(?:if|whether|unless|until|after|once|when|assuming|provided that|as long as|as soon as|subject to|contingent on|upon|pending|` +
+		`not|never|might|may|could|would|should|wait\s?list|to (?:book|reserve|confirm)|(?:is|are|was|were|has|have|can|do|does|did|won)['’]t)\b`)
+	questionLead = regexp.MustCompile(`(?i)^(?:is|are|was|were|has|have|do|does|did|can|could|will|would|should)\b`)
+	// A dotted time can end a fragment while a lower-case condition continues it.
+	conditionAfterTime = regexp.MustCompile(`^\s*(?:(?:only )?(?:if|after|once|when)|unless|until|assuming|provided that|subject to|contingent on|upon)\b`)
+	declineCue         = regexp.MustCompile(`(?i)\b(can'?t|cannot|can not|unable to|won'?t be able|no availability|not available|fully booked|we'?re closed|don'?t take)\b`)
+	callBack           = regexp.MustCompile(`(?i)\bcall (us |me )?back\b|\bcallback\b`)
 	// A reference needs a digit, so words such as "is" or "Saturday" never match.
 	reference = regexp.MustCompile(`(?i:confirmation|reference|booking)(?i: number| code)?(?i: is|:)?\s+([A-Z0-9][A-Z0-9-]{2,40})`)
 	timeOfDay = regexp.MustCompile(`(?i)\b(?:at|for)\s+(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?|\b(\d{1,2}):(\d{2})\s*(a\.?m\.?|p\.?m\.?)?`)
@@ -84,20 +94,21 @@ func Generate(call repository.Call, turns []repository.Turn) (Summary, error) {
 		NextSteps:           []string{},
 	}
 	var confirm, decline *repository.Turn
+	var confirmedText string
 	for i := range final {
 		t := &final[i]
 		if t.Speaker != "business" {
 			continue
 		}
-		if confirmCue.MatchString(t.Text) {
-			confirm = t
+		if evidence := bookingEvidence(t.Text); evidence != "" {
+			confirm, confirmedText = t, evidence
 		}
 		if declineCue.MatchString(t.Text) {
 			decline = t
 		}
 	}
 	// A refusal after the confirmation withdraws it.
-	if confirm != nil && decline != nil && decline.StartedAtMS > confirm.StartedAtMS && !confirmCue.MatchString(decline.Text) {
+	if confirm != nil && decline != nil && decline.StartedAtMS > confirm.StartedAtMS {
 		confirm = nil
 	}
 
@@ -117,7 +128,7 @@ func Generate(call repository.Call, turns []repository.Turn) (Summary, error) {
 	switch {
 	case confirm != nil && s.Outcome == "confirmed":
 		s.EvidenceTurnIDs = append(s.EvidenceTurnIDs, confirm.ID)
-		details(&s.ConfirmedDetails, call, confirm.Text)
+		details(&s.ConfirmedDetails, call, confirmedText)
 	case decline != nil:
 		s.EvidenceTurnIDs = append(s.EvidenceTurnIDs, decline.ID)
 	}
@@ -131,7 +142,34 @@ var alternative = regexp.MustCompile(`(?i)\b(i|we) can (do|offer)\b|\bhow about\
 
 func offersAlternative(text string) bool { return alternative.MatchString(text) }
 
-// details fills only what the confirming business turn states.
+// bookingEvidence keeps affirmative booking statements and any accompanying
+// references. A reference alone may identify a waitlist or a provisional hold.
+func bookingEvidence(text string) string {
+	parts := statements.FindAllString(text, -1)
+	var confirmed, references []string
+	for i, part := range parts {
+		part = strings.TrimSpace(part)
+		if strings.Contains(part, "?") || questionLead.MatchString(part) || uncertainBooking.MatchString(part) {
+			continue
+		}
+		lower := strings.ToLower(part)
+		if i+1 < len(parts) && (strings.HasSuffix(lower, "a.m.") || strings.HasSuffix(lower, "p.m.")) &&
+			conditionAfterTime.MatchString(parts[i+1]) {
+			continue
+		}
+		if confirmCue.MatchString(part) {
+			confirmed = append(confirmed, part)
+		} else if reference.MatchString(part) {
+			references = append(references, part)
+		}
+	}
+	if len(confirmed) == 0 {
+		return ""
+	}
+	return strings.Join(append(confirmed, references...), " ")
+}
+
+// details fills only what the confirming business statements say.
 func details(d *ConfirmedDetails, call repository.Call, text string) {
 	if m := reference.FindStringSubmatch(text); m != nil && strings.ContainsAny(m[1], "0123456789") {
 		d.ConfirmationReference = strings.TrimRight(m[1], "-")
