@@ -193,3 +193,18 @@ The connected call screen (`/calls/{id}?live=1`) was driven by a local stand-in 
 ## Keyboard layout
 
 Pause and End stay docked above the keyboard, and on short screens or with large text the composer moves into the page (#42, `docs/accessibility.md`). Headless captures cannot raise a software keyboard; that check needs a device or simulator.
+
+## Call history (#33)
+
+`GET /v1/calls?cursor=&limit=` (`packages/go/handlers/history`) returns the session owner's calls, newest first, as `{calls, next_cursor}`. Pages hold 1 to 100 calls (default 20). The cursor is an opaque keyset position (created_at, id) of at most 200 characters. It carries no owner identity, so another session's cursor only positions within the caller's own calls. The repository query uses `calls_owner_history_idx` in one repeatable-read checkpoint.
+
+| Evidence | Command or file |
+| --- | --- |
+| Two owners stay isolated; paging is stable while a new call is created between pages | `SWITCHBOARD_REPOSITORY_TEST_DATABASE_URL=... go test -race -run TwoOwners ./history/` in `packages/go/handlers` |
+| Bad `limit` and `cursor` values, unknown query keys, a missing session and storage failure | `go test ./history/` (`history_test.go`) |
+| Client parsing, query encoding and error mapping | `node --test test/history.test.mjs` in `packages/ts/api` |
+| Row links: draft opens the draft, dialing/connected/paused returns to the live call, finished calls open the record | `node --test test/history-links.test.mjs` in `apps/mobile` |
+| Empty history (a new browser) | [390](design/history/history-empty-390.png), [1440](design/history/history-empty-1440.png) |
+| Draft, active and finished calls with mode and status badges | [390](design/history/history-list-390.png), [1440](design/history/history-list-1440.png) |
+
+Each row was opened in the browser: the draft led to the draft screen, the live call to the live screen, and the cancelled call to its read-only record. A browser without a session sees the empty state instead of an error. If the server is unreachable, the page shows a retry action.
