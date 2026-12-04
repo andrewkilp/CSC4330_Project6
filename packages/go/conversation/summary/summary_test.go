@@ -145,6 +145,48 @@ func TestAssistantCannotConfirm(t *testing.T) {
 	}
 }
 
+func TestUncertainBookingDoesNotConfirm(t *testing.T) {
+	for _, text := range []string{
+		"Your booking is confirmed only after you pay a deposit.",
+		"If you confirm the party size, you're booked for 7 PM.",
+		"You're booked at 7 p.m. only if you pay a deposit.",
+		"You're booked, provided that we receive the deposit.",
+		"You're booked for 7 PM?",
+		"Can you check whether your booking is confirmed?",
+		"Can you check that your booking is confirmed",
+		"You're booked, assuming we receive your deposit.",
+		"I don't know whether your booking is confirmed.",
+		"Your email address is confirmed.",
+		"Nothing is confirmed yet.",
+		"Your waitlist confirmation number is FB-1234.",
+		"Your booking is confirmed once we receive the deposit. Your confirmation number is FB-1234.",
+	} {
+		t.Run(text, func(t *testing.T) {
+			got, err := Generate(call("ended"), []repository.Turn{turn("1", "business", text, 0)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Outcome != "needs_follow_up" || len(got.EvidenceTurnIDs) != 0 ||
+				got.ConfirmedDetails.ScheduledAt != "" || got.ConfirmedDetails.ConfirmationReference != "" {
+				t.Fatalf("uncertain statement became booking evidence: %+v", got)
+			}
+		})
+	}
+}
+
+func TestConfirmationUsesTheBookedTime(t *testing.T) {
+	got, err := Generate(call("ended"), []repository.Turn{
+		turn("1", "business", "Could you make it at 6 PM? You're booked for 2 at 8 PM. Your confirmation number is FB-1234. Anything else?", 0),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Outcome != "confirmed" || got.ConfirmedDetails.ScheduledAt != "2026-12-12T20:00:00-06:00" ||
+		got.ConfirmedDetails.ConfirmationReference != "FB-1234" || strings.Join(got.EvidenceTurnIDs, ",") != "1" {
+		t.Fatalf("unexpected confirmation: %+v", got)
+	}
+}
+
 func TestPartialTurnsAreIgnored(t *testing.T) {
 	partial := turn("2", "business", "You're all set, confirmation number is FB-1234", 1000)
 	partial.IsFinal, partial.EndedAtMS = false, nil
