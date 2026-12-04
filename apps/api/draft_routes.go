@@ -72,6 +72,11 @@ func configuredRouterWithStart(environment string, store calls.DraftStore, origi
 	if err := history.Register(mux, history.Config{Store: historyStore, RequireOwner: sessions.RequireOwner}); err != nil {
 		return nil, err
 	}
+	keep, err := retentionKeep(os.LookupEnv)
+	if err != nil {
+		return nil, err
+	}
+	startRetention(store, keep)
 	var summaryStore summary.Store
 	if ss, ok := store.(summary.Store); ok && store != nil {
 		summaryStore = ss
