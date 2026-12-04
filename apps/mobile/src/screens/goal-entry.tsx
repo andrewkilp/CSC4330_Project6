@@ -20,7 +20,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AppText, Badge, Button, Field, RuledPanel } from "../components";
 import { theme as t } from "../theme";
 import { useGoalDraft } from "./goal-context";
-import { type GoalDraft, validateDraft } from "./goal-draft";
+import { type GoalDraft, sampleDraft, validateDraft } from "./goal-draft";
 
 function GoalShell({
   title,
@@ -95,6 +95,7 @@ export function NewGoalScreen() {
   const { draft, setDraft } = useGoalDraft();
   const [attempt, setAttempt] = useState(0);
   const [checkFocused, setCheckFocused] = useState(false);
+  const [sampleNotice, setSampleNotice] = useState("");
   const shouldFocus = useRef(false);
   const scroll = useRef<ScrollView>(null);
   const result = validateDraft(draft);
@@ -127,6 +128,39 @@ export function NewGoalScreen() {
       <AppText tone="muted">
         Plan a fictional call. Nothing is saved or dialed when you review.
       </AppText>
+      <View style={s.samples}>
+        <AppText variant="label" tone="muted">
+          TRY A FICTIONAL SAMPLE
+        </AppText>
+        <View style={s.kindChoices}>
+          {(
+            [
+              ["restaurant", "Fill sample reservation"],
+              ["appointment", "Fill sample appointment"],
+            ] as const
+          ).map(([kind, label]) => (
+            <Button
+              key={kind}
+              label={label}
+              variant="secondary"
+              onPress={() => {
+                setDraft(sampleDraft(kind, new Date(), draft.acknowledged));
+                setSampleNotice(
+                  `Filled with the fictional sample ${kind === "restaurant" ? "reservation" : "appointment"}. Edit anything before reviewing. Nothing was saved or dialed.`,
+                );
+              }}
+            />
+          ))}
+        </View>
+        <AppText
+          variant="caption"
+          tone="muted"
+          accessibilityLiveRegion="polite"
+        >
+          {sampleNotice ||
+            "Samples only fill this form with made-up details. You choose when to use one."}
+        </AppText>
+      </View>
       {attempt > 0 && Object.keys(result.errors).length > 0 && (
         <View
           nativeID="goal-errors"
@@ -540,6 +574,7 @@ function Detail({ label, value }: { label: string; value: string }) {
 }
 
 const s = StyleSheet.create({
+  samples: { gap: 8 },
   safe: { flex: 1, backgroundColor: t.paper },
   shell: { flex: 1 },
   wide: { flexDirection: "row" },
