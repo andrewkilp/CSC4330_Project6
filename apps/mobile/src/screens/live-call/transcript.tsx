@@ -71,6 +71,13 @@ function TranscriptTurn({
     </View>
   );
 }
+// Sample-only reading aid (#95). Live transcripts always show every speaker.
+type SpeakerFilter = "all" | "assistant" | "business";
+const speakerFilters: { value: SpeakerFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "assistant", label: "AI" },
+  { value: "business", label: "Business" },
+];
 export function Transcript({
   state,
   preview = false,
@@ -81,7 +88,17 @@ export function Transcript({
   // The reference's short label for the business side, such as RESTAURANT.
   businessTag?: string;
 }) {
-  const { finalized, provisional } = selectTranscript(state);
+  const transcript = selectTranscript(state);
+  const [filter, setFilter] = useState<SpeakerFilter>("all");
+  // Filtering keeps the reducer's order; choosing All shows the original list.
+  const shown = (turns: readonly Turn[]) =>
+    preview && filter !== "all"
+      ? turns.filter((turn) => turn.speaker === filter)
+      : turns;
+  const finalized = shown(transcript.finalized);
+  const provisional = shown(transcript.provisional);
+  const filterLabel =
+    speakerFilters.find((f) => f.value === filter)?.label ?? "All";
   const scroll = useRef<ScrollView>(null);
   const following = useRef(true);
   const lastOffset = useRef(0);
@@ -94,6 +111,25 @@ export function Transcript({
           ? "ON THE LINE / SAMPLE TRANSCRIPT"
           : "ON THE LINE / TRANSCRIPT"}
       </AppText>
+      {preview && (
+        <View
+          style={s.filters}
+          accessibilityRole="toolbar"
+          accessibilityLabel="Show sample turns from"
+        >
+          {speakerFilters.map((f) => (
+            <Button
+              key={f.value}
+              label={f.label}
+              accessibilityLabel={`Show ${f.value === "all" ? "all speakers" : `${f.label} turns only`}`}
+              variant={filter === f.value ? "primary" : "secondary"}
+              accessibilityState={{ selected: filter === f.value }}
+              aria-pressed={filter === f.value}
+              onPress={() => setFilter(f.value)}
+            />
+          ))}
+        </View>
+      )}
       <ScrollView
         ref={scroll}
         testID="transcript-scroll"
@@ -126,7 +162,11 @@ export function Transcript({
         }}
       >
         {finalized.length === 0 && (
-          <AppText tone="muted">No finalized speech yet.</AppText>
+          <AppText tone="muted">
+            {preview && filter !== "all" && transcript.finalized.length > 0
+              ? `No ${filterLabel} turns in this sample yet.`
+              : "No finalized speech yet."}
+          </AppText>
         )}
         {finalized.map((turn) => (
           <TranscriptTurn key={turn.id} turn={turn} businessTag={businessTag} />
@@ -166,6 +206,7 @@ export function Transcript({
 }
 const s = StyleSheet.create({
   container: { gap: 16, minWidth: 0 },
+  filters: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   scroll: { height: 420, flexGrow: 0 },
   content: { gap: 28, paddingVertical: 12, paddingRight: 8 },
   turn: { flexDirection: "row", gap: 12 },
