@@ -19,6 +19,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AppText, Badge, Button, RuledPanel } from "../../components";
 import { theme as t } from "../../theme";
+import { providerRecovery, type Recovery } from "../recovery";
 import {
   type AnnounceSnapshot,
   announcementsBetween,
@@ -148,6 +149,26 @@ export default function ConnectedCall({ id }: { id: string }) {
               </View>
             ) : null}
           </View>
+          {call &&
+          (call.status === "ended" ||
+            call.status === "failed" ||
+            call.status === "cancelled") ? (
+            <Button
+              label="View call summary"
+              onPress={() =>
+                router.push(`/calls/${encodeURIComponent(call.id)}/summary`)
+              }
+            />
+          ) : null}
+          {update?.state.providerError ? (
+            <ProviderProblem
+              recovery={providerRecovery(
+                update.state.providerError,
+                call?.status === "failed",
+              )}
+              onNewCall={() => router.push("/new")}
+            />
+          ) : null}
           <AppText
             tone={
               update?.status === "unauthenticated" || update?.status === "error"
@@ -235,7 +256,38 @@ export default function ConnectedCall({ id }: { id: string }) {
     </SafeAreaView>
   );
 }
+// A provider failure (#49): what happened, that nothing more was booked, and what next.
+function ProviderProblem({
+  recovery,
+  onNewCall,
+}: {
+  recovery: Recovery;
+  onNewCall: () => void;
+}) {
+  return (
+    <View style={s.problem} accessibilityRole="alert">
+      <AppText variant="heading">{recovery.title}</AppText>
+      <AppText>{recovery.message}</AppText>
+      {recovery.actions.includes("new_call") ? (
+        <Button
+          label="Plan a new call"
+          variant="secondary"
+          onPress={onNewCall}
+        />
+      ) : null}
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
+  problem: {
+    gap: 12,
+    padding: 16,
+    borderWidth: 1,
+    borderLeftWidth: 4,
+    borderColor: t.vermilion,
+    borderRadius: t.radius,
+  },
   safe: { flex: 1, backgroundColor: t.paper },
   content: {
     padding: 24,

@@ -1,10 +1,12 @@
 export * from "./calls.ts";
 export * from "./control.ts";
 export * from "./events.ts";
+export * from "./history.ts";
 export * from "./instructions.ts";
 export * from "./providers.ts";
 export * from "./responses.ts";
 export * from "./stream.ts";
+export * from "./summary.ts";
 export * from "./types.ts";
 
 export interface Health {

@@ -12,6 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AppText, Badge, Button, RuledPanel } from "../components";
 import { theme as t } from "../theme";
 import { useGoalDraft } from "./goal-context";
+import { type Recovery, startRecovery } from "./recovery";
 
 export default function DraftCallScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -23,23 +24,21 @@ export default function DraftCallScreen() {
     [error, setError] = useState(""),
     [retry, setRetry] = useState(0),
     [starting, setStarting] = useState(false),
-    [startError, setStartError] = useState("");
+    [startError, setStartError] = useState<Recovery | null>(null);
   // One key per press: a retry after an unknown result reuses it and cannot redial.
   const startKey = useRef<string | null>(null);
   const API = process.env.EXPO_PUBLIC_API_URL || "http://localhost:8080";
   const start = async () => {
     if (!call || starting) return;
     setStarting(true);
-    setStartError("");
+    setStartError(null);
     startKey.current ??= randomUUID();
     try {
       const started = await startCall(API, call.id, startKey.current);
       router.push(`/calls/${started.id}?live=1`);
     } catch (err) {
       setStartError(
-        err instanceof CallRequestError
-          ? err.message
-          : "The call could not be started. Try again.",
+        startRecovery(err instanceof CallRequestError ? err.code : "internal"),
       );
     } finally {
       setStarting(false);
@@ -120,9 +119,35 @@ export default function DraftCallScreen() {
               />
             ) : null}
             {startError ? (
-              <AppText accessibilityRole="alert" tone="danger">
-                {startError}
-              </AppText>
+              <View style={s.section} accessibilityRole="alert">
+                <AppText variant="heading">{startError.title}</AppText>
+                <AppText tone="danger">{startError.message}</AppText>
+                <View style={s.actions}>
+                  {startError.actions.map((action) =>
+                    action === "retry" ? (
+                      <Button key={action} label="Try again" onPress={start} />
+                    ) : action === "open_call" ? (
+                      <Button
+                        key={action}
+                        label="Open the call"
+                        onPress={() => router.push(`/calls/${call.id}?live=1`)}
+                      />
+                    ) : action === "calls" ? (
+                      <Button
+                        key={action}
+                        label="Check your calls"
+                        onPress={() => router.push("/")}
+                      />
+                    ) : action === "review" ? (
+                      <Button
+                        key={action}
+                        label="Return to review"
+                        onPress={() => router.replace("/review")}
+                      />
+                    ) : null,
+                  )}
+                </View>
+              </View>
             ) : null}
             <Button
               label="Open live updates"

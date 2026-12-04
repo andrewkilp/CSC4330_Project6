@@ -4,7 +4,7 @@ A base template for an AI phone concierge: restaurant reservations and appointme
 
 ![Switchboard design direction](docs/design/switchboard-mockup.png)
 
-**Current behavior:** responsive Expo goal entry/review, explicit call-draft saving, and a labelled design preview. The Go API provides health, local sessions and private call create/read endpoints backed by optional PostgreSQL. Creating or opening a draft never dials; a saved draft has an explicit **Start mock call** button that plays a scripted, fictional conversation (see [Demo walkthrough](#demo-walkthrough-mock-call)). [Call-service setup and evidence](packages/go/handlers/calls/README.md) describes database migrations, same-site browser configuration and tests; live conversation features remain separate issues.
+**Current behavior:** responsive Expo goal entry/review, explicit call-draft saving, paged call history on the home screen (`GET /v1/calls`), an evidence-backed post-call summary at `/calls/{id}/summary` (`GET /v1/calls/{id}/summary`), and a labelled design preview at `/calls/preview`. The Go API provides health, local sessions and private call create/read endpoints backed by optional PostgreSQL. Creating or opening a draft never dials; a saved draft has an explicit **Start mock call** button that plays a scripted, fictional conversation (see [Demo walkthrough](#demo-walkthrough-mock-call)). [Call-service setup and evidence](packages/go/handlers/calls/README.md) describes database migrations, same-site browser configuration and tests; live conversation features remain separate issues.
 
 The API also mounts an authenticated, explicitly gated [call-start endpoint](packages/go/telephony/README.md), with mock mode by default and a durable fence against duplicate dials. Real starts require explicit server opt-in, credentials, consent and an allowlisted destination. The media bridge and full live conversation remain separate work.
 
@@ -58,6 +58,10 @@ In PowerShell, set the variables with `$env:DATABASE_URL = '...'` and `$env:APP_
 6. Approve the remaining replies: the booking, any constraint, and the thank-you. The business says goodbye and hangs up, and the call shows **Ended**. **End call** ends it early at any time.
 
 Appointments work the same way with a service, for example "Teeth cleaning", instead of a party size.
+
+When the call ends, **View call summary** shows what the business confirmed and the transcript turn that proves it.
+
+To see how the app handles a failed call, use one of these fictional numbers instead: `+13125550198` (busy), `+13125550199` (no answer) or `+13125550197` (the line drops after the business answers). The call ends as **Failed** with a plain explanation and a way to plan a new call. The [release checklist](docs/release-checklist.md) lists the evidence for each journey and the known limitations.
 
 ### Mock-only troubleshooting
 

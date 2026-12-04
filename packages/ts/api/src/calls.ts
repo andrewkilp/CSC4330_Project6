@@ -275,3 +275,15 @@ export async function startCall(
     throw new CallRequestError("internal", 500);
   }
 }
+
+// Owner-gated GET of an API resource. Shared by history and summary reads.
+export async function getResource(
+  baseUrl: string,
+  path: string,
+  signal?: AbortSignal,
+): Promise<unknown> {
+  return readResult(
+    await callFetch(callURL(baseUrl, path), { method: "GET", signal }),
+    200,
+  );
+}

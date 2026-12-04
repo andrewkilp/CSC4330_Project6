@@ -7,32 +7,14 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   useWindowDimensions,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { theme as t } from "../theme";
+import { CallHistory } from "./call-history";
 
 type Page = "Calls" | "Settings";
-const transcript = [
-  {
-    time: "00:00",
-    speaker: "AI",
-    text: "Hi, this is Switchboard, an AI assistant calling on behalf of a guest. I'd like to reserve a table for four this Friday around 7 pm.",
-  },
-  {
-    time: "00:27",
-    speaker: "RESTAURANT",
-    text: "Let me check our availability. We're fully booked at 7 pm.",
-  },
-  {
-    time: "01:03",
-    speaker: "AI",
-    text: "Do you have anything close to 7 pm for a party of four?",
-  },
-  { time: "01:32", speaker: "RESTAURANT", text: "Would 7:30 work instead?" },
-];
 
 function Button({
   label,
@@ -65,31 +47,12 @@ function Button({
   );
 }
 
-const initialReply = "7:30 works. Is patio seating available?";
-const initialNotice = "Scripted example. No call is connected.";
-
 export default function CallPreview() {
   const router = useRouter();
   const wide = useWindowDimensions().width >= 1000;
   const [page, setPage] = useState<Page>("Calls");
-  const [instruction, setInstruction] = useState("");
-  const [reply, setReply] = useState(initialReply);
-  const [notice, setNotice] = useState(initialNotice);
-  const [paused, setPaused] = useState(false);
-  const [ended, setEnded] = useState(false);
-  const business = "Marigold";
-  const goal = "Table for 4, Friday around 7 pm";
-  const kind: string = "Restaurant reservation";
   const [health, setHealth] = useState("Not checked");
   const [checking, setChecking] = useState(false);
-  const inactive = ended || paused;
-  function resetPreview() {
-    setInstruction("");
-    setReply(initialReply);
-    setNotice(initialNotice);
-    setPaused(false);
-    setEnded(false);
-  }
 
   async function checkServer() {
     setChecking(true);
@@ -150,162 +113,22 @@ export default function CallPreview() {
         >
           <View style={s.topline}>
             <Text style={s.eyebrow}>YOUR PERSONAL PHONE CONCIERGE</Text>
-            <Text style={s.previewTag}>DESIGN PREVIEW</Text>
           </View>
           {page === "Calls" ? (
             <>
-              <Button
-                label="Open live layout preview"
-                secondary
-                onPress={() => router.push("/calls/preview")}
-              />
               <View style={s.headingRow}>
-                <View style={{ flex: 1 }}>
+                <View style={{ flex: 1, minWidth: 240 }}>
                   <Text accessibilityRole="header" style={s.heading}>
-                    {kind === "Appointment" ? "Appointment" : "Reservation"} at{" "}
-                    {business || "Marigold"}
+                    Your calls
                   </Text>
-                  <Text style={s.subtitle}>
-                    {kind.toUpperCase()} / SCRIPTED EXAMPLE
-                  </Text>
+                  <Text style={s.subtitle}>RESERVATIONS AND APPOINTMENTS</Text>
                 </View>
-                <Text style={s.status}>
-                  {ended ? "ENDED" : paused ? "PAUSED" : "SIMULATION"}
-                </Text>
-              </View>
-              <Text accessibilityLiveRegion="polite" style={s.notice}>
-                {notice}
-              </Text>
-              <View style={[s.workspace, wide && { flexDirection: "row" }]}>
-                <View style={s.transcript}>
-                  <Text style={s.sectionLabel}>ON THE LINE</Text>
-                  {transcript.map((turn) => (
-                    <View key={turn.time} style={s.turn}>
-                      <Text style={s.time}>[{turn.time}]</Text>
-                      <View
-                        style={[
-                          s.turnBody,
-                          {
-                            borderLeftColor:
-                              turn.speaker === "AI" ? t.green : t.vermilion,
-                          },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            s.speaker,
-                            {
-                              color:
-                                turn.speaker === "AI" ? t.green : t.vermilion,
-                            },
-                          ]}
-                        >
-                          {turn.speaker}
-                        </Text>
-                        <Text style={s.body}>{turn.text}</Text>
-                      </View>
-                    </View>
-                  ))}
-                  <Text style={s.transcriptFoot}>
-                    End of sample transcript. Live events arrive in Stage 3.
-                  </Text>
-                </View>
-                <View
-                  style={[
-                    s.rail,
-                    wide && {
-                      width: 300,
-                      borderLeftWidth: 1,
-                      borderLeftColor: t.line,
-                    },
-                  ]}
-                >
-                  <Text accessibilityRole="header" style={s.smallHeading}>
-                    Current goal
-                  </Text>
-                  <View style={s.goalBox}>
-                    <Text style={s.body}>{goal}</Text>
-                  </View>
-                  <Text accessibilityRole="header" style={s.smallHeading}>
-                    Suggested reply
-                  </Text>
-                  <Text style={s.help}>
-                    Editable sample. No model is connected.
-                  </Text>
-                  <TextInput
-                    accessibilityLabel="Suggested reply"
-                    multiline
-                    value={reply}
-                    onChangeText={setReply}
-                    editable={!inactive}
-                    style={[s.input, s.reply]}
-                  />
-                  <Button
-                    label="Approve sample reply"
-                    disabled={inactive || !reply.trim()}
-                    onPress={() =>
-                      setNotice(
-                        `Approved locally: “${reply}” Nothing was spoken or sent.`,
-                      )
-                    }
-                  />
-                </View>
-              </View>
-              <View style={s.composer}>
-                <Text accessibilityRole="header" style={s.smallHeading}>
-                  Guide the next response
-                </Text>
-                <Text style={s.help}>
-                  Type an instruction for the AI. The template saves it locally;
-                  response generation is planned.
-                </Text>
-                <TextInput
-                  accessibilityLabel="Mid-call instruction"
-                  placeholder="Accept 7:30, but ask for the patio."
-                  placeholderTextColor={t.muted}
-                  multiline
-                  value={instruction}
-                  onChangeText={setInstruction}
-                  editable={!inactive}
-                  style={s.input}
+                <Button
+                  label="Plan a call"
+                  onPress={() => router.push("/new")}
                 />
-                <View style={s.actions}>
-                  <Button
-                    label="Send instruction"
-                    disabled={inactive || !instruction.trim()}
-                    onPress={() => {
-                      setNotice(
-                        `Instruction saved for preview: “${instruction.trim()}”`,
-                      );
-                      setInstruction("");
-                    }}
-                  />
-                  <Button
-                    secondary
-                    label={paused ? "Resume AI" : "Pause AI"}
-                    disabled={ended}
-                    onPress={() => {
-                      setPaused(!paused);
-                      setNotice(
-                        paused
-                          ? "Preview resumed."
-                          : "Preview paused. No audio is playing.",
-                      );
-                    }}
-                  />
-                  <Button
-                    destructive
-                    label="End call"
-                    disabled={ended}
-                    onPress={() => {
-                      setEnded(true);
-                      setPaused(false);
-                      setNotice("Preview ended. No telephone call was made.");
-                    }}
-                  />
-                  <Button secondary label="Start over" onPress={resetPreview} />
-                </View>
               </View>
+              <CallHistory />
             </>
           ) : (
             <>
