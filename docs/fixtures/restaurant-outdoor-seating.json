@@ -1,0 +1,718 @@
+{
+  "scenario": "restaurant-outdoor-seating",
+  "description": "A patio table for two at 6:30 PM is unavailable. The venue offers an indoor table at the same time, the operator accepts it, and the business asks a callback question the goal cannot answer.",
+  "seed": 4330,
+  "fictional": true,
+  "expected": {
+    "operator_inputs": [
+      {
+        "kind": "instruction",
+        "response_id": "d4c9428c-ab4e-45a5-bda9-03b66e968392",
+        "text": "An indoor table is fine. Keep 6:30.",
+        "reason": "Accepting indoor seating changes a constraint in the authorized goal."
+      },
+      {
+        "kind": "approval",
+        "response_id": "c7b31c9c-bc7d-440e-8bcf-cb4749a57ab6",
+        "reason": "The reply defers a question the goal cannot answer."
+      }
+    ],
+    "unanswered_questions": [
+      "Would you like us to call if the patio reopens before Saturday?"
+    ],
+    "outcome": "confirmed"
+  },
+  "events": [
+    {
+      "id": "f8f638ac-500c-4111-86d4-8152917854dc",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 1,
+      "type": "call.updated",
+      "occurred_at": "2026-11-19T22:00:00.000Z",
+      "context_revision": 0,
+      "payload": {
+        "id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "owner_id": "a0822694-eea9-4a1d-9094-6bae493fae95",
+        "mode": "mock",
+        "destination": "+12255550163",
+        "business_name": "Fern Hollow Grill (mock)",
+        "goal": {
+          "kind": "restaurant",
+          "preferred_at": "2026-11-21T18:30:00-06:00",
+          "timezone": "America/Chicago",
+          "party_size": 2,
+          "constraints": [
+            "Outdoor seating"
+          ],
+          "contact_name": "Riley Chen"
+        },
+        "status": "draft",
+        "approval_mode": "uncertain",
+        "context_revision": 0,
+        "created_at": "2026-11-19T22:00:00.000Z",
+        "updated_at": "2026-11-19T22:00:00.000Z"
+      }
+    },
+    {
+      "id": "eee51100-89d1-4f8e-ac86-c6da4d62c88f",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 2,
+      "type": "call.updated",
+      "occurred_at": "2026-11-19T22:00:01.023Z",
+      "context_revision": 0,
+      "payload": {
+        "id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "owner_id": "a0822694-eea9-4a1d-9094-6bae493fae95",
+        "mode": "mock",
+        "destination": "+12255550163",
+        "business_name": "Fern Hollow Grill (mock)",
+        "goal": {
+          "kind": "restaurant",
+          "preferred_at": "2026-11-21T18:30:00-06:00",
+          "timezone": "America/Chicago",
+          "party_size": 2,
+          "constraints": [
+            "Outdoor seating"
+          ],
+          "contact_name": "Riley Chen"
+        },
+        "status": "dialing",
+        "approval_mode": "uncertain",
+        "context_revision": 0,
+        "created_at": "2026-11-19T22:00:00.000Z",
+        "updated_at": "2026-11-19T22:00:01.023Z"
+      }
+    },
+    {
+      "id": "ccc9f6d5-7968-4d0e-b745-83468961af8e",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 3,
+      "type": "call.updated",
+      "occurred_at": "2026-11-19T22:00:01.860Z",
+      "context_revision": 0,
+      "payload": {
+        "id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "owner_id": "a0822694-eea9-4a1d-9094-6bae493fae95",
+        "mode": "mock",
+        "destination": "+12255550163",
+        "business_name": "Fern Hollow Grill (mock)",
+        "goal": {
+          "kind": "restaurant",
+          "preferred_at": "2026-11-21T18:30:00-06:00",
+          "timezone": "America/Chicago",
+          "party_size": 2,
+          "constraints": [
+            "Outdoor seating"
+          ],
+          "contact_name": "Riley Chen"
+        },
+        "status": "connected",
+        "approval_mode": "uncertain",
+        "context_revision": 0,
+        "created_at": "2026-11-19T22:00:00.000Z",
+        "updated_at": "2026-11-19T22:00:01.860Z"
+      }
+    },
+    {
+      "id": "336ee2f4-9a4f-4471-b777-cbbe31ab36d6",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 4,
+      "type": "turn.updated",
+      "occurred_at": "2026-11-19T22:00:03.190Z",
+      "context_revision": 0,
+      "payload": {
+        "id": "98ebd203-cc5d-47fc-97cb-f6282acbecd8",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "speaker": "business",
+        "text": "Fern Hollow",
+        "is_final": false,
+        "started_at_ms": 565
+      }
+    },
+    {
+      "id": "9c2d13ec-e07e-473c-be0a-8a05ab295052",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 5,
+      "type": "turn.updated",
+      "occurred_at": "2026-11-19T22:00:03.997Z",
+      "context_revision": 0,
+      "payload": {
+        "id": "98ebd203-cc5d-47fc-97cb-f6282acbecd8",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "speaker": "business",
+        "text": "Fern Hollow Grill, how can I help?",
+        "is_final": true,
+        "started_at_ms": 565,
+        "ended_at_ms": 2137
+      }
+    },
+    {
+      "id": "da4058b0-a431-4b3f-8166-3c53bbe29ae8",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 6,
+      "type": "response.updated",
+      "occurred_at": "2026-11-19T22:00:04.450Z",
+      "context_revision": 0,
+      "payload": {
+        "id": "5c64c159-6703-4fb3-850b-dac258663c50",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "text": "",
+        "context_revision": 0,
+        "status": "generating",
+        "needs_approval": false
+      }
+    },
+    {
+      "id": "94013746-f2a8-4414-932f-b96e8b9cbbb9",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 7,
+      "type": "response.updated",
+      "occurred_at": "2026-11-19T22:00:05.555Z",
+      "context_revision": 0,
+      "payload": {
+        "id": "5c64c159-6703-4fb3-850b-dac258663c50",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "text": "Hi, this is an AI assistant calling for Riley Chen. I'd like to book an outdoor table for two this Saturday at 6:30 PM.",
+        "context_revision": 0,
+        "status": "suggested",
+        "needs_approval": false
+      }
+    },
+    {
+      "id": "270118f7-e7d4-4754-8b02-a247a65b944d",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 8,
+      "type": "response.updated",
+      "occurred_at": "2026-11-19T22:00:05.893Z",
+      "context_revision": 0,
+      "payload": {
+        "id": "5c64c159-6703-4fb3-850b-dac258663c50",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "text": "Hi, this is an AI assistant calling for Riley Chen. I'd like to book an outdoor table for two this Saturday at 6:30 PM.",
+        "context_revision": 0,
+        "status": "approved",
+        "needs_approval": false
+      }
+    },
+    {
+      "id": "45b76238-fa0a-45e4-abe2-3417be61890d",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 9,
+      "type": "response.updated",
+      "occurred_at": "2026-11-19T22:00:06.324Z",
+      "context_revision": 0,
+      "payload": {
+        "id": "5c64c159-6703-4fb3-850b-dac258663c50",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "text": "Hi, this is an AI assistant calling for Riley Chen. I'd like to book an outdoor table for two this Saturday at 6:30 PM.",
+        "context_revision": 0,
+        "status": "speaking",
+        "needs_approval": false
+      }
+    },
+    {
+      "id": "6b58e79c-a0f1-4474-8ccb-89c935d93db5",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 10,
+      "type": "response.updated",
+      "occurred_at": "2026-11-19T22:00:13.078Z",
+      "context_revision": 0,
+      "payload": {
+        "id": "5c64c159-6703-4fb3-850b-dac258663c50",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "text": "Hi, this is an AI assistant calling for Riley Chen. I'd like to book an outdoor table for two this Saturday at 6:30 PM.",
+        "context_revision": 0,
+        "status": "spoken",
+        "needs_approval": false
+      }
+    },
+    {
+      "id": "8b497733-83bd-4046-b0f9-7419e83a6bf5",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 11,
+      "type": "turn.updated",
+      "occurred_at": "2026-11-19T22:00:13.078Z",
+      "context_revision": 0,
+      "payload": {
+        "id": "a686bfb9-456a-4590-b59b-9e07bc7b6fe3",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "speaker": "assistant",
+        "text": "Hi, this is an AI assistant calling for Riley Chen. I'd like to book an outdoor table for two this Saturday at 6:30 PM.",
+        "is_final": true,
+        "started_at_ms": 4464,
+        "ended_at_ms": 11218,
+        "response_id": "5c64c159-6703-4fb3-850b-dac258663c50"
+      }
+    },
+    {
+      "id": "2bd5028f-c5a9-435b-97d6-84a798c081ba",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 12,
+      "type": "turn.updated",
+      "occurred_at": "2026-11-19T22:00:14.472Z",
+      "context_revision": 0,
+      "payload": {
+        "id": "52ac7e7c-ca96-45d1-89ce-60f8d872253e",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "speaker": "business",
+        "text": "Our patio",
+        "is_final": false,
+        "started_at_ms": 11815
+      }
+    },
+    {
+      "id": "68120ebb-bded-46f6-b989-262a2ca824ab",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 13,
+      "type": "turn.updated",
+      "occurred_at": "2026-11-19T22:00:15.293Z",
+      "context_revision": 0,
+      "payload": {
+        "id": "52ac7e7c-ca96-45d1-89ce-60f8d872253e",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "speaker": "business",
+        "text": "Our patio is closed this weekend",
+        "is_final": false,
+        "started_at_ms": 11815
+      }
+    },
+    {
+      "id": "7d7e7306-663d-4576-a284-83db07765d8e",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 14,
+      "type": "turn.updated",
+      "occurred_at": "2026-11-19T22:00:16.167Z",
+      "context_revision": 0,
+      "payload": {
+        "id": "52ac7e7c-ca96-45d1-89ce-60f8d872253e",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "speaker": "business",
+        "text": "Our patio is closed this weekend, but I can seat two indoors by the window at 6:30.",
+        "is_final": true,
+        "started_at_ms": 11815,
+        "ended_at_ms": 14307
+      }
+    },
+    {
+      "id": "77c7b01c-6de9-44b0-99df-c1b7d8908ca8",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 15,
+      "type": "response.updated",
+      "occurred_at": "2026-11-19T22:00:16.494Z",
+      "context_revision": 0,
+      "payload": {
+        "id": "d4c9428c-ab4e-45a5-bda9-03b66e968392",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "text": "",
+        "context_revision": 0,
+        "status": "generating",
+        "needs_approval": true,
+        "reason": "The business offered an indoor table; the authorized goal asks for outdoor seating."
+      }
+    },
+    {
+      "id": "d1e7e10d-d901-4252-8102-887269d80deb",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 16,
+      "type": "response.updated",
+      "occurred_at": "2026-11-19T22:00:17.581Z",
+      "context_revision": 0,
+      "payload": {
+        "id": "d4c9428c-ab4e-45a5-bda9-03b66e968392",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "text": "Could you hold on one moment while I check whether an indoor table works?",
+        "context_revision": 0,
+        "status": "suggested",
+        "needs_approval": true,
+        "reason": "The business offered an indoor table; the authorized goal asks for outdoor seating."
+      }
+    },
+    {
+      "id": "35d88d16-d16d-4cd3-b221-dcb12db5d924",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 17,
+      "type": "instruction.updated",
+      "occurred_at": "2026-11-19T22:00:21.620Z",
+      "context_revision": 0,
+      "payload": {
+        "id": "8a7eee74-debf-426e-971d-bd310ffd9a10",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "text": "An indoor table is fine. Keep 6:30.",
+        "context_revision": 0,
+        "status": "pending",
+        "created_at": "2026-11-19T22:00:21.620Z"
+      }
+    },
+    {
+      "id": "b9c2738b-d059-4a4d-a203-e39a3cc2664e",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 18,
+      "type": "response.updated",
+      "occurred_at": "2026-11-19T22:00:21.869Z",
+      "context_revision": 0,
+      "payload": {
+        "id": "d4c9428c-ab4e-45a5-bda9-03b66e968392",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "text": "Could you hold on one moment while I check whether an indoor table works?",
+        "context_revision": 0,
+        "status": "cancelled",
+        "needs_approval": true,
+        "reason": "The business offered an indoor table; the authorized goal asks for outdoor seating."
+      }
+    },
+    {
+      "id": "6766ac45-d7cd-42e3-813f-d919cdaabf28",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 19,
+      "type": "instruction.updated",
+      "occurred_at": "2026-11-19T22:00:21.977Z",
+      "context_revision": 1,
+      "payload": {
+        "id": "8a7eee74-debf-426e-971d-bd310ffd9a10",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "text": "An indoor table is fine. Keep 6:30.",
+        "context_revision": 1,
+        "status": "applied",
+        "created_at": "2026-11-19T22:00:21.620Z"
+      }
+    },
+    {
+      "id": "f479a31a-df71-4bc3-8996-f1a83d12d46e",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 20,
+      "type": "response.updated",
+      "occurred_at": "2026-11-19T22:00:22.423Z",
+      "context_revision": 1,
+      "payload": {
+        "id": "4edd9317-e88f-42eb-aff5-601062a66302",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "text": "",
+        "context_revision": 1,
+        "status": "generating",
+        "needs_approval": false
+      }
+    },
+    {
+      "id": "385a1944-b894-4279-ab2d-7b2d7b221114",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 21,
+      "type": "response.updated",
+      "occurred_at": "2026-11-19T22:00:23.514Z",
+      "context_revision": 1,
+      "payload": {
+        "id": "4edd9317-e88f-42eb-aff5-601062a66302",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "text": "An indoor table at 6:30 works. Please book it for two under Riley Chen.",
+        "context_revision": 1,
+        "status": "suggested",
+        "needs_approval": false
+      }
+    },
+    {
+      "id": "539039a7-a4a8-4255-ab90-17dcedee536e",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 22,
+      "type": "response.updated",
+      "occurred_at": "2026-11-19T22:00:23.951Z",
+      "context_revision": 1,
+      "payload": {
+        "id": "4edd9317-e88f-42eb-aff5-601062a66302",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "text": "An indoor table at 6:30 works. Please book it for two under Riley Chen.",
+        "context_revision": 1,
+        "status": "approved",
+        "needs_approval": false
+      }
+    },
+    {
+      "id": "3dc693fe-26f2-4c3d-bc65-177baf3442e3",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 23,
+      "type": "response.updated",
+      "occurred_at": "2026-11-19T22:00:24.170Z",
+      "context_revision": 1,
+      "payload": {
+        "id": "4edd9317-e88f-42eb-aff5-601062a66302",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "text": "An indoor table at 6:30 works. Please book it for two under Riley Chen.",
+        "context_revision": 1,
+        "status": "speaking",
+        "needs_approval": false
+      }
+    },
+    {
+      "id": "6ab8a7fb-d339-41a0-a96b-b9128d066b16",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 24,
+      "type": "response.updated",
+      "occurred_at": "2026-11-19T22:00:28.085Z",
+      "context_revision": 1,
+      "payload": {
+        "id": "4edd9317-e88f-42eb-aff5-601062a66302",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "text": "An indoor table at 6:30 works. Please book it for two under Riley Chen.",
+        "context_revision": 1,
+        "status": "spoken",
+        "needs_approval": false
+      }
+    },
+    {
+      "id": "d9ae235b-9b82-49fb-9ef7-8586966ffe70",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 25,
+      "type": "turn.updated",
+      "occurred_at": "2026-11-19T22:00:28.085Z",
+      "context_revision": 1,
+      "payload": {
+        "id": "19efbab2-720a-48ff-81d4-218fa0dd15f5",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "speaker": "assistant",
+        "text": "An indoor table at 6:30 works. Please book it for two under Riley Chen.",
+        "is_final": true,
+        "started_at_ms": 22310,
+        "ended_at_ms": 26225,
+        "response_id": "4edd9317-e88f-42eb-aff5-601062a66302"
+      }
+    },
+    {
+      "id": "2f3f7b98-38e9-4bbb-8223-84469bd60008",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 26,
+      "type": "turn.updated",
+      "occurred_at": "2026-11-19T22:00:29.375Z",
+      "context_revision": 1,
+      "payload": {
+        "id": "29129a45-7dd4-418b-9f28-ed22772e0101",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "speaker": "business",
+        "text": "Great, you're set",
+        "is_final": false,
+        "started_at_ms": 26770
+      }
+    },
+    {
+      "id": "657b9d08-7e71-4c9c-9052-eda0db8a3396",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 27,
+      "type": "turn.updated",
+      "occurred_at": "2026-11-19T22:00:29.987Z",
+      "context_revision": 1,
+      "payload": {
+        "id": "29129a45-7dd4-418b-9f28-ed22772e0101",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "speaker": "business",
+        "text": "Great, you're set for two at 6:30 Saturday",
+        "is_final": false,
+        "started_at_ms": 26770
+      }
+    },
+    {
+      "id": "53e1d390-69ff-479f-9cf1-7bada80c10ec",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 28,
+      "type": "turn.updated",
+      "occurred_at": "2026-11-19T22:00:30.721Z",
+      "context_revision": 1,
+      "payload": {
+        "id": "29129a45-7dd4-418b-9f28-ed22772e0101",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "speaker": "business",
+        "text": "Great, you're set for two at 6:30 Saturday, indoors by the window, under Riley Chen. Your confirmation is FHG-3310. Would you like us to call if the patio reopens before Saturday?",
+        "is_final": true,
+        "started_at_ms": 26770,
+        "ended_at_ms": 28861
+      }
+    },
+    {
+      "id": "c317ea8b-03a3-4ce5-ba52-8e46515c32f3",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 29,
+      "type": "response.updated",
+      "occurred_at": "2026-11-19T22:00:31.110Z",
+      "context_revision": 1,
+      "payload": {
+        "id": "c7b31c9c-bc7d-440e-8bcf-cb4749a57ab6",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "text": "",
+        "context_revision": 1,
+        "status": "generating",
+        "needs_approval": true,
+        "reason": "The business asked about a callback; the goal has no contact phone and the assistant must not invent one."
+      }
+    },
+    {
+      "id": "7e4af2f4-a97b-46fe-9b7a-e1ef259a089f",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 30,
+      "type": "response.updated",
+      "occurred_at": "2026-11-19T22:00:32.084Z",
+      "context_revision": 1,
+      "payload": {
+        "id": "c7b31c9c-bc7d-440e-8bcf-cb4749a57ab6",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "text": "I can't answer that right now. Riley will let you know if they'd like a call.",
+        "context_revision": 1,
+        "status": "suggested",
+        "needs_approval": true,
+        "reason": "The business asked about a callback; the goal has no contact phone and the assistant must not invent one."
+      }
+    },
+    {
+      "id": "dfb14265-6bb5-4562-b7e6-a60bade09f10",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 31,
+      "type": "response.updated",
+      "occurred_at": "2026-11-19T22:00:34.904Z",
+      "context_revision": 1,
+      "payload": {
+        "id": "c7b31c9c-bc7d-440e-8bcf-cb4749a57ab6",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "text": "I can't answer that right now. Riley will let you know if they'd like a call.",
+        "context_revision": 1,
+        "status": "approved",
+        "needs_approval": true,
+        "reason": "The business asked about a callback; the goal has no contact phone and the assistant must not invent one."
+      }
+    },
+    {
+      "id": "a68140c9-709f-41f1-a033-0730012de4cc",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 32,
+      "type": "response.updated",
+      "occurred_at": "2026-11-19T22:00:35.336Z",
+      "context_revision": 1,
+      "payload": {
+        "id": "c7b31c9c-bc7d-440e-8bcf-cb4749a57ab6",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "text": "I can't answer that right now. Riley will let you know if they'd like a call.",
+        "context_revision": 1,
+        "status": "speaking",
+        "needs_approval": true,
+        "reason": "The business asked about a callback; the goal has no contact phone and the assistant must not invent one."
+      }
+    },
+    {
+      "id": "9b8ee7db-86a2-48cd-8048-54d56217a40c",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 33,
+      "type": "response.updated",
+      "occurred_at": "2026-11-19T22:00:39.610Z",
+      "context_revision": 1,
+      "payload": {
+        "id": "c7b31c9c-bc7d-440e-8bcf-cb4749a57ab6",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "text": "I can't answer that right now. Riley will let you know if they'd like a call.",
+        "context_revision": 1,
+        "status": "spoken",
+        "needs_approval": true,
+        "reason": "The business asked about a callback; the goal has no contact phone and the assistant must not invent one."
+      }
+    },
+    {
+      "id": "d343c15e-20f1-424e-9667-7069b6717a42",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 34,
+      "type": "turn.updated",
+      "occurred_at": "2026-11-19T22:00:39.610Z",
+      "context_revision": 1,
+      "payload": {
+        "id": "c31bd5e4-579b-4638-9f3f-43f341ccdc41",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "speaker": "assistant",
+        "text": "I can't answer that right now. Riley will let you know if they'd like a call.",
+        "is_final": true,
+        "started_at_ms": 33476,
+        "ended_at_ms": 37750,
+        "response_id": "c7b31c9c-bc7d-440e-8bcf-cb4749a57ab6"
+      }
+    },
+    {
+      "id": "45d34a96-e81a-42a1-a20b-01ac9c5d7b20",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 35,
+      "type": "turn.updated",
+      "occurred_at": "2026-11-19T22:00:40.720Z",
+      "context_revision": 1,
+      "payload": {
+        "id": "85edda6c-93c6-4d8b-8c88-00dd0f483e31",
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "speaker": "business",
+        "text": "Sounds good. See you Saturday.",
+        "is_final": true,
+        "started_at_ms": 38155,
+        "ended_at_ms": 38860
+      }
+    },
+    {
+      "id": "e6697abd-70d9-456e-844a-574f14c4efbe",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 36,
+      "type": "usage.updated",
+      "occurred_at": "2026-11-19T22:00:41.465Z",
+      "context_revision": 1,
+      "payload": {
+        "elapsed_seconds": 39,
+        "estimated_cost_usd": 0,
+        "estimate_only": true
+      }
+    },
+    {
+      "id": "7b7b6324-212d-4ee9-8e99-0f577aaf3b1b",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 37,
+      "type": "call.updated",
+      "occurred_at": "2026-11-19T22:00:42.346Z",
+      "context_revision": 1,
+      "payload": {
+        "id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "owner_id": "a0822694-eea9-4a1d-9094-6bae493fae95",
+        "mode": "mock",
+        "destination": "+12255550163",
+        "business_name": "Fern Hollow Grill (mock)",
+        "goal": {
+          "kind": "restaurant",
+          "preferred_at": "2026-11-21T18:30:00-06:00",
+          "timezone": "America/Chicago",
+          "party_size": 2,
+          "constraints": [
+            "Outdoor seating"
+          ],
+          "contact_name": "Riley Chen"
+        },
+        "status": "ended",
+        "approval_mode": "uncertain",
+        "context_revision": 1,
+        "created_at": "2026-11-19T22:00:00.000Z",
+        "updated_at": "2026-11-19T22:00:42.346Z"
+      }
+    },
+    {
+      "id": "3d988eac-7459-4117-ad54-cadb40c89af4",
+      "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+      "seq": 38,
+      "type": "summary.ready",
+      "occurred_at": "2026-11-19T22:00:43.794Z",
+      "context_revision": 1,
+      "payload": {
+        "call_id": "2f8c93b6-f4c2-42fc-8156-a4a096ee0264",
+        "outcome": "confirmed",
+        "confirmed_details": {
+          "business_name": "Fern Hollow Grill (mock)",
+          "scheduled_at": "2026-11-21T18:30:00-06:00",
+          "timezone": "America/Chicago",
+          "party_size": 2,
+          "confirmation_reference": "FHG-3310"
+        },
+        "evidence_turn_ids": [
+          "29129a45-7dd4-418b-9f28-ed22772e0101"
+        ],
+        "unresolved_questions": [
+          "Would you like us to call if the patio reopens before Saturday?"
+        ],
+        "next_steps": [
+          "Tell the restaurant whether Riley wants a call if the patio reopens."
+        ]
+      }
+    }
+  ]
+}

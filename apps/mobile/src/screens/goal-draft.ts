@@ -32,6 +32,58 @@ export const initialDraft: GoalDraft = {
   acknowledged: false,
 };
 
+// Fictional samples for demos (#91). Applying one only replaces the in-memory
+// form fields: it creates no draft, starts no call and keeps the user's own
+// acknowledgement choice. Every value stays editable before review.
+const samples: Record<
+  GoalDraft["kind"],
+  Omit<GoalDraft, "date" | "acknowledged">
+> = {
+  restaurant: {
+    kind: "restaurant",
+    business: "Bayou Lantern Bistro (sample)",
+    destination: "+12255550142",
+    time: "19:00",
+    timezone: "America/Chicago",
+    offset: "",
+    partySize: "4",
+    service: "",
+    constraints: "Indoor seating\nNo later than 8:30 PM",
+    contactName: "Jordan Lee",
+    contactPhone: "",
+  },
+  appointment: {
+    kind: "appointment",
+    business: "Cypress Lane Salon (sample)",
+    destination: "+12255550187",
+    time: "10:00",
+    timezone: "America/Chicago",
+    offset: "",
+    partySize: "2",
+    service: "Haircut",
+    constraints: "Weekday mornings only",
+    contactName: "Sam Rivera",
+    contactPhone: "",
+  },
+};
+
+// The sample date is one week after `now` in the sample's business time zone,
+// so the filled form stays in the future whenever it is used.
+export function sampleDraft(
+  kind: GoalDraft["kind"],
+  now: Date,
+  acknowledged: boolean,
+): GoalDraft {
+  const sample = samples[kind];
+  const date = new Intl.DateTimeFormat("en-CA", {
+    timeZone: sample.timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(now.getTime() + 7 * 86_400_000));
+  return { ...sample, date, acknowledged };
+}
+
 export interface ReviewGoal {
   business_name: string;
   destination: string;
