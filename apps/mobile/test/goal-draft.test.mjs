@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   initialDraft,
   localTimeChoices,
+  sampleDraft,
   validateDraft,
 } from "../src/screens/goal-draft.ts";
 
@@ -90,4 +91,46 @@ test("invalid or unsafe drafts cannot reach review and errors name the field", (
     assert.ok(result.errors[field], field);
     assert.equal(result.review, undefined, field);
   }
+});
+
+test("fictional samples fill a reviewable, editable goal without consenting for the user", () => {
+  const now = new Date("2026-12-04T18:00:00Z");
+  const restaurant = sampleDraft("restaurant", now, true);
+  const appointment = sampleDraft("appointment", now, true);
+  for (const sample of [restaurant, appointment]) {
+    assert.match(sample.business, /\(sample\)$/);
+    assert.match(sample.destination, /^\+1[2-9]\d{2}55501\d{2}$/);
+    assert.equal(sample.contactPhone, "");
+    assert.equal(sample.date, "2026-12-11");
+    assert.deepEqual(validateDraft(sample).errors, {});
+  }
+  const r = validateDraft(restaurant).review;
+  assert.equal(r.mode, "mock");
+  assert.equal(r.goal.kind, "restaurant");
+  assert.equal(r.goal.party_size, 4);
+  assert.equal(r.goal.preferred_at, "2026-12-11T19:00:00-06:00");
+  const a = validateDraft(appointment).review;
+  assert.equal(a.goal.kind, "appointment");
+  assert.equal(a.goal.service, "Haircut");
+  assert.equal(a.goal.party_size, undefined);
+  // A sample never checks the acknowledgement box for the user.
+  assert.ok(
+    validateDraft(sampleDraft("restaurant", now, false)).errors.acknowledged,
+  );
+  // Each call returns a fresh object, so editing a filled form cannot change the template.
+  restaurant.business = "Edited";
+  assert.equal(
+    sampleDraft("restaurant", now, true).business,
+    "Bayou Lantern Bistro (sample)",
+  );
+  assert.deepEqual(
+    validateDraft({ ...appointment, service: "Beard trim" }).review.goal
+      .service,
+    "Beard trim",
+  );
+  // Late evening UTC is still the same day in Chicago; the week is counted there.
+  assert.equal(
+    sampleDraft("appointment", new Date("2026-12-05T03:30:00Z"), true).date,
+    "2026-12-11",
+  );
 });
