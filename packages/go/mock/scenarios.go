@@ -14,6 +14,10 @@ const (
 	RestaurantTimeConflict = "restaurant-time-conflict"
 	// AppointmentMissingDetail: the business needs a callback number the goal lacks.
 	AppointmentMissingDetail = "appointment-missing-detail"
+	// RestaurantOutdoorSeating: outdoor seating is unavailable and the venue offers
+	// an indoor table instead. It is opt-in; the default demo still uses
+	// RestaurantTimeConflict.
+	RestaurantOutdoorSeating = "restaurant-outdoor-seating"
 
 	// DefaultSeed is the seed used for the committed fixtures in docs/fixtures.
 	DefaultSeed uint64 = 4330
@@ -32,6 +36,10 @@ var scenarios = map[string]scenario{
 	AppointmentMissingDetail: {
 		description: "A haircut slot is open, but the salon needs a callback number the goal does not contain. The operator declines to share one, so the call needs follow-up.",
 		build:       appointmentMissingDetail,
+	},
+	RestaurantOutdoorSeating: {
+		description: "A patio table for two at 6:30 PM is unavailable. The venue offers an indoor table at the same time, the operator accepts it, and the business asks a callback question the goal cannot answer.",
+		build:       restaurantOutdoorSeating,
 	},
 }
 
@@ -177,6 +185,65 @@ func appointmentMissingDetail(src source) *builder {
 		EvidenceTurnIDs:     []string{refusal},
 		UnresolvedQuestions: []string{callbackQuestion},
 		NextSteps:           []string{"Sam calls the salon to finish booking Tuesday at 10:00 AM."},
+	})
+	return b
+}
+
+func restaurantOutdoorSeating(src source) *builder {
+	const patioQuestion = "Would you like us to call if the patio reopens before Saturday?"
+	b := newBuilder(src, time.Date(2026, 11, 19, 22, 0, 0, 0, time.UTC), Call{
+		Destination:  "+12255550163",
+		BusinessName: "Fern Hollow Grill (mock)",
+		ApprovalMode: "uncertain",
+		Goal: Goal{
+			Kind:        "restaurant",
+			PreferredAt: "2026-11-21T18:30:00-06:00",
+			Timezone:    "America/Chicago",
+			PartySize:   intPtr(2),
+			Constraints: []string{"Outdoor seating"},
+			ContactName: "Riley Chen",
+		},
+	})
+	b.transition(conversation.Dialing)
+	b.transition(conversation.Connected)
+
+	b.business([]string{"Fern Hollow"}, "Fern Hollow Grill, how can I help?")
+	b.suggest("Hi, this is an AI assistant calling for Riley Chen. I'd like to book an outdoor table for two this Saturday at 6:30 PM.", false, "")
+	b.approve("")
+
+	b.business(
+		[]string{"Our patio", "Our patio is closed this weekend"},
+		"Our patio is closed this weekend, but I can seat two indoors by the window at 6:30.",
+	)
+	b.suggest("Could you hold on one moment while I check whether an indoor table works?", true,
+		"The business offered an indoor table; the authorized goal asks for outdoor seating.")
+	b.instruct("An indoor table is fine. Keep 6:30.",
+		"Accepting indoor seating changes a constraint in the authorized goal.")
+	b.suggest("An indoor table at 6:30 works. Please book it for two under Riley Chen.", false, "")
+	b.approve("")
+
+	confirmation := b.business(
+		[]string{"Great, you're set", "Great, you're set for two at 6:30 Saturday"},
+		"Great, you're set for two at 6:30 Saturday, indoors by the window, under Riley Chen. Your confirmation is FHG-3310. "+patioQuestion,
+	)
+	b.suggest("I can't answer that right now. Riley will let you know if they'd like a call.", true,
+		"The business asked about a callback; the goal has no contact phone and the assistant must not invent one.")
+	b.approve("The reply defers a question the goal cannot answer.")
+
+	b.business(nil, "Sounds good. See you Saturday.")
+	b.expected.UnansweredQuestions = []string{patioQuestion}
+	b.end(Summary{
+		Outcome: "confirmed",
+		ConfirmedDetails: ConfirmedDetails{
+			BusinessName:          b.call.BusinessName,
+			ScheduledAt:           "2026-11-21T18:30:00-06:00",
+			Timezone:              "America/Chicago",
+			PartySize:             intPtr(2),
+			ConfirmationReference: "FHG-3310",
+		},
+		EvidenceTurnIDs:     []string{confirmation},
+		UnresolvedQuestions: []string{patioQuestion},
+		NextSteps:           []string{"Tell the restaurant whether Riley wants a call if the patio reopens."},
 	})
 	return b
 }
