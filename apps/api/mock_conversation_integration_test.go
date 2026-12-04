@@ -132,6 +132,102 @@ func TestMockConversationJourney(t *testing.T) {
 	}
 }
 
+func TestMockReplyRestartsAfterPauseAndResume(t *testing.T) {
+	db := repositorytest.Open(t)
+	repo := db.Repo
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+
+	owner := repository.NewID()
+	party := 2
+	call, err := repo.Create(ctx, owner, repository.NewID(), repository.Draft{
+		Mode: "mock", Destination: "+13125550142", BusinessName: "Fictional Bistro",
+		ApprovalMode: "always", ConsentAcknowledged: true,
+		Goal: repository.Goal{Kind: "restaurant", PreferredAt: "2026-12-12T19:00:00-06:00",
+			Timezone: "America/Chicago", PartySize: &party, ContactName: "Jordan Lee"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.Update(ctx, owner, call.ID, "test.connect", repository.NewID(), map[string]string{"to": "connected"}, func(tx *repository.Tx) (any, error) {
+		if err := tx.SetCall(0, "dialing", 0); err != nil {
+			return nil, err
+		}
+		return map[string]bool{"ok": true}, tx.SetCall(0, "connected", 0)
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	controls := control.Repository{Store: repo}
+	approvals := conversation.DurableApprovals{Store: repo}
+	interrupted := map[string]bool{}
+	var pausedDuringDraft, pausedDuringSpeech bool
+	publish := func(events ...repository.Event) {
+		for _, event := range events {
+			if event.Type != "response.updated" {
+				continue
+			}
+			var r repository.Response
+			if err := json.Unmarshal(event.Payload, &r); err != nil {
+				t.Fatal(err)
+			}
+			if interrupted[r.ID] {
+				t.Fatalf("cancelled reply %s was updated to %s", r.ID, r.Status)
+			}
+			switch {
+			case r.Status == "generating" && !pausedDuringDraft:
+				pausedDuringDraft = true
+			case r.Status == "speaking" && !pausedDuringSpeech:
+				pausedDuringSpeech = true
+			case r.Status == "suggested":
+				_, err := approvals.Approve(ctx, owner, call.ID, conversation.Approval{
+					ResponseID: r.ID, ContextRevision: uint64(r.ContextRevision), IdempotencyKey: repository.NewID(),
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+				continue
+			default:
+				continue
+			}
+			// Commit both controls before the next generation or speech write.
+			interrupted[r.ID] = true
+			for _, action := range []string{"pause", "resume"} {
+				if _, err := controls.Control(ctx, owner, call.ID, repository.NewID(), action); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+	}
+
+	m := newMockConversations(repo, publish, nil)
+	m.pace = 0
+	driver := demoCall{m: m, owner: owner, call: call, started: time.Now()}
+	if _, err := driver.suggest(ctx, "Thank you for checking!", false); err != nil {
+		t.Fatal(err)
+	}
+	snapshot, err := repo.Snapshot(ctx, owner, call.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !pausedDuringDraft || !pausedDuringSpeech || len(interrupted) != 2 || len(snapshot.Responses) != 3 || len(snapshot.Turns) != 1 {
+		t.Fatalf("expected two cancelled replies and one spoken reply, got %d interrupted IDs, %d responses, %d turns",
+			len(interrupted), len(snapshot.Responses), len(snapshot.Turns))
+	}
+	for _, r := range snapshot.Responses {
+		want := "spoken"
+		if interrupted[r.ID] {
+			want = "cancelled"
+		}
+		if r.Status != want {
+			t.Errorf("response %s is %s, want %s", r.ID, r.Status, want)
+		}
+	}
+	if turn := snapshot.Turns[0]; turn.Speaker != "assistant" || !turn.IsFinal || interrupted[turn.ResponseID] {
+		t.Errorf("unexpected spoken turn: %+v", turn)
+	}
+}
+
 // #49: simulated provider failures end the call visibly, keep what was said and never
 // produce a booking.
 func TestMockProviderFailures(t *testing.T) {

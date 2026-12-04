@@ -78,7 +78,10 @@ func (m *mockConversations) begin(owner string, call repository.Call) {
 	}()
 }
 
-var errCallOver = errors.New("call is over")
+var (
+	errCallOver             = errors.New("call is over")
+	errMockReplyInterrupted = errors.New("mock reply was interrupted")
+)
 
 type demoCall struct {
 	m       *mockConversations
@@ -102,14 +105,20 @@ func (d *demoCall) ms() int64 { return time.Since(d.started).Milliseconds() }
 // write runs fn in one locked transaction and publishes what it appended.
 func (d *demoCall) write(ctx context.Context, action string, fn func(*repository.Tx) ([]repository.Event, error)) error {
 	var evs []repository.Event
+	var callbackErr error
 	_, err := d.m.store.Update(ctx, d.owner, d.call.ID, action, repository.NewID(), map[string]string{"demo": action}, func(t *repository.Tx) (any, error) {
 		if terminal(t.Call().Status) {
-			return nil, errCallOver
+			callbackErr = errCallOver
+			return nil, callbackErr
 		}
-		out, err := fn(t)
-		evs = out
-		return map[string]bool{"ok": true}, err
+		evs, callbackErr = fn(t)
+		return map[string]bool{"ok": true}, callbackErr
 	})
+	// Update rolls back and normalizes callback errors. Preserve the driver's
+	// own signals so it can stop the script or regenerate the reply.
+	if callbackErr == errCallOver || callbackErr == errMockReplyInterrupted {
+		return callbackErr
+	}
 	if err == nil && len(evs) > 0 {
 		d.m.publish(evs...)
 	}
@@ -194,44 +203,70 @@ func (d *demoCall) suggest(ctx context.Context, text string, onInstruction bool)
 			}
 			continue
 		}
-		id := repository.NewID()
-		put := func(status, body string) error {
-			return d.write(ctx, "demo.response", func(t *repository.Tx) ([]repository.Event, error) {
-				if t.Call().Status != "connected" {
-					return nil, errCallOver
-				}
-				v := repository.Response{ID: id, CallID: d.call.ID, Text: body, ContextRevision: t.Call().ContextRevision, Status: status, NeedsApproval: true}
-				if err := t.PutResponse(v); err != nil {
-					return nil, err
-				}
-				e, err := t.AppendEvent("response.updated", v)
-				return []repository.Event{e}, err
-			})
+		response := repository.Response{
+			ID: repository.NewID(), CallID: d.call.ID, ContextRevision: s.Call.ContextRevision,
+			NeedsApproval: true,
 		}
-		// Stream the draft in a few pieces, as the model would.
-		words := strings.Fields(text)
-		ok := put("generating", "") == nil
-		for i := 1; ok && i <= 3; i++ {
-			_ = d.sleep(ctx, 250*time.Millisecond)
-			ok = put("generating", strings.Join(words[:len(words)*i/4+1], " ")) == nil
+		if err := d.generateReply(ctx, response, text); err != nil {
+			if errors.Is(err, errMockReplyInterrupted) {
+				continue
+			}
+			return false, err
 		}
-		if !ok || put("suggested", text) != nil {
-			continue // paused or ended mid-draft; re-check
-		}
-		approved, err := d.awaitApproval(ctx, id, onInstruction)
+		approved, err := d.awaitApproval(ctx, response.ID)
 		if err != nil {
 			return false, err
 		}
 		if approved == nil {
-			if onInstruction {
-				if s, err := d.snapshot(ctx); err == nil && d.newInstruction(s) {
-					return true, nil
-				}
-			}
 			continue // cancelled by pause or an instruction: draft again
 		}
-		return false, d.speak(ctx, *approved)
+		err = d.speak(ctx, *approved)
+		if errors.Is(err, errMockReplyInterrupted) {
+			continue
+		}
+		return false, err
 	}
+}
+
+func (d *demoCall) generateReply(ctx context.Context, response repository.Response, text string) error {
+	put := func(status, body string, first bool) error {
+		return d.write(ctx, "demo.response", func(t *repository.Tx) ([]repository.Event, error) {
+			call := t.Call()
+			if call.Status != "connected" || call.ContextRevision != response.ContextRevision {
+				return nil, errMockReplyInterrupted
+			}
+			if !first {
+				// Pause can cancel this reply and resume without changing the
+				// call revision. Verify the reply under the same lock as the write.
+				current, err := t.Response(response.ID)
+				if err != nil {
+					return nil, err
+				}
+				if current.Status != "generating" || current.ContextRevision != response.ContextRevision {
+					return nil, errMockReplyInterrupted
+				}
+			}
+			response.Status, response.Text = status, body
+			if err := t.PutResponse(response); err != nil {
+				return nil, err
+			}
+			event, err := t.AppendEvent("response.updated", response)
+			return []repository.Event{event}, err
+		})
+	}
+	if err := put("generating", "", true); err != nil {
+		return err
+	}
+	words := strings.Fields(text)
+	for i := 1; i <= 3; i++ {
+		if err := d.sleep(ctx, 250*time.Millisecond); err != nil {
+			return err
+		}
+		if err := put("generating", strings.Join(words[:min(len(words), len(words)*i/4+1)], " "), false); err != nil {
+			return err
+		}
+	}
+	return put("suggested", text, false)
 }
 
 func (d *demoCall) newInstruction(s repository.Snapshot) bool {
@@ -246,7 +281,7 @@ func (d *demoCall) newInstruction(s repository.Snapshot) bool {
 }
 
 // awaitApproval polls until the response is approved (returned) or cancelled (nil).
-func (d *demoCall) awaitApproval(ctx context.Context, id string, onInstruction bool) (*repository.Response, error) {
+func (d *demoCall) awaitApproval(ctx context.Context, id string) (*repository.Response, error) {
 	for {
 		if err := d.sleep(ctx, 200*time.Millisecond); err != nil {
 			return nil, err
@@ -274,14 +309,14 @@ func (d *demoCall) awaitApproval(ctx context.Context, id string, onInstruction b
 
 func (d *demoCall) speak(ctx context.Context, r repository.Response) error {
 	start := d.ms()
-	set := func(status string) error {
+	set := func(from, status string) error {
 		return d.write(ctx, "demo.speech", func(t *repository.Tx) ([]repository.Event, error) {
 			cur, err := t.Response(r.ID)
 			if err != nil {
 				return nil, err
 			}
-			if cur.Status == "cancelled" {
-				return nil, nil
+			if cur.Status != from {
+				return nil, errMockReplyInterrupted
 			}
 			cur.Status = status
 			if err := t.PutResponse(cur); err != nil {
@@ -301,7 +336,7 @@ func (d *demoCall) speak(ctx context.Context, r repository.Response) error {
 			return append(evs, e), err
 		})
 	}
-	if err := set("speaking"); err != nil {
+	if err := set("approved", "speaking"); err != nil {
 		return err
 	}
 	dur := time.Duration(len(r.Text)) * 30 * time.Millisecond
@@ -311,7 +346,7 @@ func (d *demoCall) speak(ctx context.Context, r repository.Response) error {
 	if err := d.sleep(ctx, dur+600*time.Millisecond); err != nil {
 		return err
 	}
-	return set("spoken")
+	return set("speaking", "spoken")
 }
 
 func (d *demoCall) hangUp(ctx context.Context) error {
