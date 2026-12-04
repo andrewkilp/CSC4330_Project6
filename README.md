@@ -4,7 +4,7 @@ A base template for an AI phone concierge: restaurant reservations and appointme
 
 ![Switchboard design direction](docs/design/switchboard-mockup.png)
 
-**Current behavior:** responsive Expo goal entry/review, explicit call-draft saving, and a labelled design preview. The Go API provides health, local sessions and private call create/read endpoints backed by optional PostgreSQL. Creating or opening a draft never dials. [Call-service setup and evidence](packages/go/handlers/calls/README.md) describes database migrations, same-site browser configuration and tests; live conversation features remain separate issues.
+**Current behavior:** responsive Expo goal entry/review, explicit call-draft saving, and a labelled design preview. The Go API provides health, local sessions and private call create/read endpoints backed by optional PostgreSQL. Creating or opening a draft never dials; a saved draft has an explicit **Start mock call** button that plays a scripted, fictional conversation (see [Demo walkthrough](#demo-walkthrough-mock-call)). [Call-service setup and evidence](packages/go/handlers/calls/README.md) describes database migrations, same-site browser configuration and tests; live conversation features remain separate issues.
 
 The API also mounts an authenticated, explicitly gated [call-start endpoint](packages/go/telephony/README.md), with mock mode by default and a durable fence against duplicate dials. Real starts require explicit server opt-in, credentials, consent and an allowlisted destination. The media bridge and full live conversation remain separate work.
 
@@ -35,6 +35,29 @@ In a second terminal: `moon run api:dev`. The API listens on port 8080; `GET /he
 For native development use `moon run mobile:dev`, or `moon run mobile:android` / `moon run mobile:ios` with the appropriate Android SDK / Xcode installed. For a phone or Android emulator set `EXPO_PUBLIC_API_URL` as documented in `.env.example`. Expo loads the app's local environment; the Go baseline reads shell environment variables directly. Do not copy server secrets into the mobile app.
 
 If local setup fails, see [Mock-only troubleshooting](#mock-only-troubleshooting).
+
+### Demo walkthrough (mock call)
+
+A mock call plays a scripted, fictional business through the same durable events a real call will use. It never dials a phone or calls a paid provider. The scripted business stands in for the live speech pipeline (#25, #28, #34) until that is mounted. The demo needs the database, so the API can store calls and stream updates:
+
+```sh
+docker compose -f docker/compose.yml --profile database up -d postgres
+export DATABASE_URL='postgres://switchboard:switchboard@localhost:5432/switchboard?sslmode=disable'
+go run github.com/pressly/goose/v3/cmd/goose@v3.24.1 -dir db/migrations postgres "$DATABASE_URL" up
+APP_ORIGIN=http://localhost:8081 moon run api:dev     # terminal 1
+moon run mobile:web                                   # terminal 2, opens http://localhost:8081
+```
+
+In PowerShell, set the variables with `$env:DATABASE_URL = '...'` and `$env:APP_ORIGIN = 'http://localhost:8081'`.
+
+1. **New call**: choose Restaurant reservation, use a fictional number such as `+13125550142`, a party size, a date and time, a time zone such as `America/Chicago`, an optional constraint (for example "One guest has a peanut allergy") and a booking name. Tick the simulation box and select **Review goal**.
+2. **Save call draft**, then **Start mock call**. The live call screen opens. The business answers after about three seconds.
+3. Each suggested reply waits under **Suggested reply** until you select **Approve reply**. You can edit it first. The assistant's turn appears in the transcript only after it has been spoken.
+4. When the business offers two times, the assistant suggests asking them to hold. Instead, type a private instruction such as "8:45 is fine. Don't accept 6:15." and select **Send instruction**. The waiting suggestion is withdrawn and a new one follows your instruction. Instructions are never read aloud.
+5. **Pause AI** stops suggestions while the line stays open. **Resume AI** brings the suggestion back.
+6. Approve the remaining replies: the booking, any constraint, and the thank-you. The business says goodbye and hangs up, and the call shows **Ended**. **End call** ends it early at any time.
+
+Appointments work the same way with a service, for example "Teeth cleaning", instead of a party size.
 
 ### Mock-only troubleshooting
 

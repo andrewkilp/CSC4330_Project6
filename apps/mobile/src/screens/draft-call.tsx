@@ -1,4 +1,10 @@
-import { type Call, CallRequestError, getCall } from "@switchboard/api";
+import {
+  type Call,
+  CallRequestError,
+  getCall,
+  startCall,
+} from "@switchboard/api";
+import { randomUUID } from "expo-crypto";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
@@ -15,7 +21,30 @@ export default function DraftCallScreen() {
   intentRef.current = intent;
   const [call, setCall] = useState<Call | null>(null),
     [error, setError] = useState(""),
-    [retry, setRetry] = useState(0);
+    [retry, setRetry] = useState(0),
+    [starting, setStarting] = useState(false),
+    [startError, setStartError] = useState("");
+  // One key per press: a retry after an unknown result reuses it and cannot redial.
+  const startKey = useRef<string | null>(null);
+  const API = process.env.EXPO_PUBLIC_API_URL || "http://localhost:8080";
+  const start = async () => {
+    if (!call || starting) return;
+    setStarting(true);
+    setStartError("");
+    startKey.current ??= randomUUID();
+    try {
+      const started = await startCall(API, call.id, startKey.current);
+      router.push(`/calls/${started.id}?live=1`);
+    } catch (err) {
+      setStartError(
+        err instanceof CallRequestError
+          ? err.message
+          : "The call could not be started. Try again.",
+      );
+    } finally {
+      setStarting(false);
+    }
+  };
   // biome-ignore lint/correctness/useExhaustiveDependencies: retry explicitly reloads the same owner-gated resource.
   useEffect(() => {
     const controller = new AbortController();
@@ -77,6 +106,24 @@ export default function DraftCallScreen() {
               label={`${call.mode.toUpperCase()} · ${call.status.toUpperCase()}`}
               tone={call.status === "draft" ? "neutral" : "warning"}
             />
+            {call.status === "draft" ? (
+              <Button
+                label={
+                  starting
+                    ? "Starting…"
+                    : call.mode === "mock"
+                      ? "Start mock call"
+                      : "Start call"
+                }
+                onPress={start}
+                disabled={starting}
+              />
+            ) : null}
+            {startError ? (
+              <AppText accessibilityRole="alert" tone="danger">
+                {startError}
+              </AppText>
+            ) : null}
             <Button
               label="Open live updates"
               variant="secondary"
@@ -117,7 +164,8 @@ export default function DraftCallScreen() {
             </RuledPanel>
             <AppText tone="muted">
               Starting is a separate explicit action. Opening or reloading this
-              page never starts a call.
+              page never starts a call. Mock calls reach a scripted, fictional
+              business and never dial a real phone.
             </AppText>
           </>
         )}
