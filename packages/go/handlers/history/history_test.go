@@ -15,9 +15,16 @@ import (
 )
 
 type fakeStore struct {
-	calls []repository.Call // newest first
-	seen  []*repository.HistoryCursor
-	err   error
+	calls     []repository.Call // newest first
+	seen      []*repository.HistoryCursor
+	err       error
+	deleted   []string // owner/call pairs passed to DeleteCall
+	deleteErr error
+}
+
+func (f *fakeStore) DeleteCall(_ context.Context, owner, callID string) error {
+	f.deleted = append(f.deleted, owner+"/"+callID)
+	return f.deleteErr
 }
 
 func (f *fakeStore) ListCalls(_ context.Context, _ string, after *repository.HistoryCursor, limit int) ([]repository.Call, bool, error) {

@@ -60,7 +60,10 @@ explicitly when larger, instead of silently truncating. `GetCall` reads only the
 call/goal, and `EventsAfter` reads at most 100 ordered durable events with the same
 owner fence. This is not call-history pagination, SSE fanout or cursor-expiry
 policy (#23/#33). `DeleteCall` separately locks the owner-scoped call and requires
-a terminal status, then relies on schema cascades. No retention job is added.
+a terminal status, then relies on schema cascades. `ExpireEnded` erases terminal
+calls last changed before a caller-supplied cutoff, in bounded batches, with the
+same cascades; the history package's retention sweep calls it (#38, see
+`docs/retention.md`).
 
 All SQL values use parameters; dynamically chosen entity operations use fixed
 statement strings. The database connection is trusted server infrastructure;

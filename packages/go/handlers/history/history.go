@@ -1,5 +1,7 @@
 // Package history serves GET /v1/calls (#33): the session owner's calls, newest first,
-// in pages of 1..100 (default 20) with an opaque, bounded cursor.
+// in pages of 1..100 (default 20) with an opaque, bounded cursor. It also serves
+// DELETE /v1/calls/{id} and the time-based text Retention sweep (#38); see
+// docs/retention.md.
 //
 // The cursor is the keyset position (created_at, id) of the last call on the previous
 // page, so paging is stable while new calls are created. It carries no owner identity:
@@ -11,8 +13,11 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"io"
+	"maps"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -21,9 +26,10 @@ import (
 	"github.com/andrewkilp/CSC4330_Project6/packages/go/repository"
 )
 
-// Store lists one owner's calls. *repository.Repository implements it.
+// Store lists and erases one owner's calls. *repository.Repository implements it.
 type Store interface {
 	ListCalls(ctx context.Context, owner string, after *repository.HistoryCursor, limit int) ([]repository.Call, bool, error)
+	DeleteCall(ctx context.Context, owner, callID string) error
 }
 
 type Config struct {
@@ -50,6 +56,7 @@ func Register(mux *http.ServeMux, cfg Config) error {
 		return errors.New("call history requires session middleware")
 	}
 	mux.Handle("GET /v1/calls", cfg.RequireOwner(http.HandlerFunc(cfg.list)))
+	mux.Handle("DELETE /v1/calls/{id}", cfg.RequireOwner(http.HandlerFunc(cfg.remove)))
 	return nil
 }
 
@@ -152,4 +159,57 @@ func (cfg Config) list(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	_ = json.NewEncoder(w).Encode(page)
+}
+
+// remove erases one of the owner's ended calls with all of its text and events. A
+// call that belongs to someone else looks the same as a missing one, and a call that
+// has not ended is a conflict, so no live call ever loses its transcript.
+func (cfg Config) remove(w http.ResponseWriter, r *http.Request) {
+	owner, ok := auth.OwnerID(r.Context())
+	if !ok {
+		writeError(w, 401, "unauthenticated", "A valid session is required.", "")
+		return
+	}
+	if field, ok := emptyBody(w, r); !ok {
+		writeError(w, 400, "invalid_argument", "Expected an empty JSON object.", field)
+		return
+	}
+	id := strings.ToLower(r.PathValue("id"))
+	if !uuidPattern.MatchString(id) {
+		writeError(w, 404, "not_found", "Call not found.", "")
+		return
+	}
+	if cfg.Store == nil {
+		writeError(w, 503, "provider_unavailable", "Call storage is unavailable.", "")
+		return
+	}
+	switch err := cfg.Store.DeleteCall(r.Context(), owner, id); {
+	case err == nil:
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(http.StatusNoContent)
+	case errors.Is(err, repository.ErrNotFound), errors.Is(err, repository.ErrInvalid):
+		writeError(w, 404, "not_found", "Call not found.", "")
+	case errors.Is(err, repository.ErrConflict):
+		writeError(w, 409, "conflict", "End the call before deleting it.", "status")
+	default:
+		writeError(w, 503, "provider_unavailable", "This call could not be deleted. Try again.", "")
+	}
+}
+
+// emptyBody accepts no body or exactly {} of at most 16 KiB. For any other object it
+// names the first unexpected field.
+func emptyBody(w http.ResponseWriter, r *http.Request) (field string, ok bool) {
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16*1024))
+	var body map[string]json.RawMessage
+	err := dec.Decode(&body)
+	if err == io.EOF {
+		return "", true
+	}
+	if err != nil || body == nil || dec.Decode(new(json.RawMessage)) != io.EOF {
+		return "", false
+	}
+	if len(body) > 0 {
+		return slices.Sorted(maps.Keys(body))[0], false
+	}
+	return "", true
 }
