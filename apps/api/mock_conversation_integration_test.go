@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/andrewkilp/CSC4330_Project6/packages/go/auth"
 	"github.com/andrewkilp/CSC4330_Project6/packages/go/conversation"
+	"github.com/andrewkilp/CSC4330_Project6/packages/go/conversation/summary"
 	"github.com/andrewkilp/CSC4330_Project6/packages/go/handlers/control"
 	"github.com/andrewkilp/CSC4330_Project6/packages/go/repository"
 	"github.com/andrewkilp/CSC4330_Project6/packages/go/repository/repositorytest"
@@ -127,5 +129,84 @@ func TestMockConversationJourney(t *testing.T) {
 	defer mu.Unlock()
 	if len(published) == 0 || published[len(published)-1].Seq != s.LastSeq {
 		t.Errorf("events were not all published (last seq %d)", s.LastSeq)
+	}
+}
+
+// #49: simulated provider failures end the call visibly, keep what was said and never
+// produce a booking.
+func TestMockProviderFailures(t *testing.T) {
+	db := repositorytest.Open(t)
+	repo := db.Repo
+	ctx := context.Background()
+	for _, c := range []struct {
+		destination, code string
+		midCall           bool
+	}{
+		{"+13125550198", "call_busy", false},
+		{"+13125550199", "call_no_answer", false},
+		{"+13125550197", "media_disconnected", true},
+	} {
+		owner := repository.NewID()
+		party := 2
+		call, err := repo.Create(ctx, owner, repository.NewID(), repository.Draft{Mode: "mock", Destination: c.destination,
+			BusinessName: "Fictional Bistro", ApprovalMode: "always", ConsentAcknowledged: true,
+			Goal: repository.Goal{Kind: "restaurant", PreferredAt: "2026-12-12T19:00:00-06:00", Timezone: "America/Chicago", PartySize: &party, Constraints: []string{}, ContactName: "Jordan Lee"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := repo.Update(ctx, owner, call.ID, "test.dial", repository.NewID(), map[string]string{"to": "dialing"}, func(tx *repository.Tx) (any, error) {
+			return map[string]bool{"ok": true}, tx.SetCall(0, "dialing", 0)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		call.Status = "dialing"
+		ended := make(chan struct{}, 1)
+		m := newMockConversations(repo, func(...repository.Event) {}, func(context.Context, string) error { ended <- struct{}{}; return nil })
+		m.pace = 0.02
+		m.begin(owner, call)
+		approvals := conversation.DurableApprovals{Store: repo}
+		var s repository.Snapshot
+		for deadline := time.Now().Add(20 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+			if s, err = repo.Snapshot(ctx, owner, call.ID); err != nil {
+				t.Fatal(err)
+			}
+			if s.Call.Status == "failed" {
+				break
+			}
+			for _, r := range s.Responses {
+				if r.Status == "suggested" {
+					_, _ = approvals.Approve(ctx, owner, call.ID, conversation.Approval{ResponseID: r.ID, ContextRevision: uint64(s.Call.ContextRevision), IdempotencyKey: repository.NewID()})
+				}
+			}
+		}
+		if s.Call.Status != "failed" {
+			t.Fatalf("%s: call is %s", c.code, s.Call.Status)
+		}
+		select {
+		case <-ended:
+		case <-time.After(5 * time.Second):
+			t.Fatalf("%s: live call was not ended", c.code)
+		}
+		events, err := repo.EventsAfter(ctx, owner, call.ID, 0, 100)
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := false
+		for _, e := range events {
+			var p struct{ Code, Provider string }
+			if e.Type == "provider.error" && json.Unmarshal(e.Payload, &p) == nil {
+				found = p.Code == c.code && p.Provider == "telephony"
+			}
+		}
+		if !found {
+			t.Fatalf("%s: no provider.error with that code", c.code)
+		}
+		if c.midCall != (len(s.Turns) >= 2) {
+			t.Fatalf("%s: %d turns kept", c.code, len(s.Turns))
+		}
+		sum, err := summary.Generate(s.Call, s.Turns)
+		if err != nil || sum.Outcome != "failed" || sum.ConfirmedDetails.ConfirmationReference != "" || sum.ConfirmedDetails.ScheduledAt != "" {
+			t.Fatalf("%s: summary %+v %v", c.code, sum, err)
+		}
 	}
 }

@@ -408,14 +408,70 @@ func initials(name string) string {
 	return out
 }
 
+// Reserved fictional numbers that simulate provider failures (#49), so failure
+// messaging can be checked without a phone network:
+//
+//	+1NXX5550197  the line drops after the opening exchange (media_disconnected)
+//	+1NXX5550198  busy (call_busy)
+//	+1NXX5550199  no answer (call_no_answer)
+func simulatedFailure(destination string) (code string, midCall bool) {
+	switch {
+	case strings.HasSuffix(destination, "5550197"):
+		return "media_disconnected", true
+	case strings.HasSuffix(destination, "5550198"):
+		return "call_busy", false
+	case strings.HasSuffix(destination, "5550199"):
+		return "call_no_answer", false
+	}
+	return "", false
+}
+
+type failureRecorder interface {
+	RecordProviderFailure(ctx context.Context, callID string, f repository.ProviderFailure) ([]repository.Event, error)
+}
+
+// fail records a telephony failure the way the Twilio callback and media paths do
+// (#36): a user-safe provider.error and the call moved to failed, then the live call
+// is ended.
+func (d *demoCall) fail(ctx context.Context, code string) error {
+	rec, ok := d.m.store.(failureRecorder)
+	if !ok {
+		return d.hangUp(ctx)
+	}
+	evs, err := rec.RecordProviderFailure(ctx, d.call.ID, repository.ProviderFailure{Provider: "telephony", Code: code, Retryable: true, FailCall: true})
+	if err != nil {
+		return err
+	}
+	d.m.publish(evs...)
+	if d.m.end != nil {
+		_ = d.m.end(ctx, d.call.ID)
+	}
+	return errCallOver
+}
+
 func (d *demoCall) run(ctx context.Context) error {
 	s := scriptFor(d.call)
+	if code, midCall := simulatedFailure(d.call.Destination); code != "" && !midCall {
+		if err := d.sleep(ctx, 2500*time.Millisecond); err != nil {
+			return err
+		}
+		return d.fail(ctx, code)
+	}
 	steps := []func() error{
 		func() error { return d.sleep(ctx, 2200*time.Millisecond) },
 		func() error { return d.setStatus(ctx, "dialing", "connected") },
 		func() error { return d.sleep(ctx, 900*time.Millisecond) },
 		func() error { return d.business(ctx, s.greeting) },
 		func() error { _, err := d.suggest(ctx, s.opener, false); return err },
+		func() error {
+			if code, midCall := simulatedFailure(d.call.Destination); midCall {
+				if err := d.sleep(ctx, 1500*time.Millisecond); err != nil {
+					return err
+				}
+				return d.fail(ctx, code)
+			}
+			return nil
+		},
 		func() error { return d.business(ctx, s.offer) },
 		func() error {
 			// The assistant does not know which slot the owner prefers. It suggests

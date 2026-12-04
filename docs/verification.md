@@ -236,3 +236,16 @@ Browser checks:
 - **Show in transcript** scrolled to the evidence turn and outlined it.
 - **View summary** in the history opened a finished call's summary.
 - The private instruction never appears in the transcript or the summary.
+
+## Failure messaging and release acceptance (#49)
+
+The full acceptance record, with evidence and limitations, is in the [release checklist](release-checklist.md).
+
+| Evidence | Command or file |
+| --- | --- |
+| Busy, no answer and a mid-call drop end as `failed`; the summary invents nothing | `SWITCHBOARD_REPOSITORY_TEST_DATABASE_URL=... go test -race -run TestMockProviderFailures .` in `apps/api` |
+| A real call never falls back to the mock provider | `go test -run 'TestRealCallNeverSwitchesToMock\|TestMockCallUsesOnlyTheMockProvider' .` in `packages/go/telephony` |
+| Provider and start error codes map to plain messages and recovery actions | `node --test test/recovery.test.mjs` in `apps/mobile` |
+| Busy line | [390](design/failures/failure-busy-390.png), [1440](design/failures/failure-busy-1440.png) |
+| Line dropped mid-call | [390](design/failures/failure-dropped-390.png), [1440](design/failures/failure-dropped-1440.png) |
+| Appointment confirmed | [390](design/summary/summary-appointment-confirmed-390.png), [1440](design/summary/summary-appointment-confirmed-1440.png) |

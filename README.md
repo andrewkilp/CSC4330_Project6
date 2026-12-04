@@ -59,6 +59,10 @@ In PowerShell, set the variables with `$env:DATABASE_URL = '...'` and `$env:APP_
 
 Appointments work the same way with a service, for example "Teeth cleaning", instead of a party size.
 
+When the call ends, **View call summary** shows what the business confirmed and the transcript turn that proves it.
+
+To see how the app handles a failed call, use one of these fictional numbers instead: `+13125550198` (busy), `+13125550199` (no answer) or `+13125550197` (the line drops after the business answers). The call ends as **Failed** with a plain explanation and a way to plan a new call. The [release checklist](docs/release-checklist.md) lists the evidence for each journey and the known limitations.
+
 ### Mock-only troubleshooting
 
 Use these checks with the default mock configuration. The walkthrough needs no provider credentials or phone calls.
