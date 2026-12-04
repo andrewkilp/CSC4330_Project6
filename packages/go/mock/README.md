@@ -9,7 +9,7 @@ This module scripts complete mock calls as ordered durable events. The fixture g
 | `Encode(f)` / `Decode(data)` | Stable indented JSON; strict decoding rejects unknown fields and event types |
 | `Validate(f)` | Contract, ordering, state progression, fictional-data and scenario checks; returns `*ValidationError{Seq, Field, Message}` |
 
-Scenarios: `restaurant-time-conflict` and `appointment-missing-detail`. See `docs/fixtures/README.md` for their scripts and expected operator input and outcomes.
+Scenarios: `restaurant-time-conflict` (the default demo), `appointment-missing-detail`, and the opt-in `restaurant-outdoor-seating` (#99). See `docs/fixtures/README.md` for their scripts and expected operator input and outcomes.
 
 Identifiers are version-4-shaped UUIDs derived from SHA-256 of the seed, scenario and a label, so they are stable across Go releases. Timestamps start at a fixed scenario time; the seed adds 0-249 ms of jitter per step.
 

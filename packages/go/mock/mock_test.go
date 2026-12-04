@@ -29,7 +29,7 @@ func mustEncode(t *testing.T, f Fixture) []byte {
 
 func TestNamesAreStableAndCoverBothDomains(t *testing.T) {
 	got := strings.Join(Names(), ",")
-	if got != AppointmentMissingDetail+","+RestaurantTimeConflict {
+	if got != AppointmentMissingDetail+","+RestaurantOutdoorSeating+","+RestaurantTimeConflict {
 		t.Fatalf("Names() = %s", got)
 	}
 }
@@ -64,7 +64,7 @@ func TestDifferentSeedKeepsScriptButChangesIdentity(t *testing.T) {
 }
 
 func TestEveryScenarioNeedsOperatorInputAndLeavesAQuestionOpen(t *testing.T) {
-	want := map[string]string{RestaurantTimeConflict: "confirmed", AppointmentMissingDetail: "needs_follow_up"}
+	want := map[string]string{RestaurantTimeConflict: "confirmed", AppointmentMissingDetail: "needs_follow_up", RestaurantOutdoorSeating: "confirmed"}
 	for _, name := range Names() {
 		f := mustGenerate(t, name, DefaultSeed)
 		if f.Expected.Outcome != want[name] {
