@@ -6,11 +6,12 @@ import (
 	"github.com/andrewkilp/CSC4330_Project6/packages/go/conversation"
 	"github.com/andrewkilp/CSC4330_Project6/packages/go/handlers/calls"
 	"github.com/andrewkilp/CSC4330_Project6/packages/go/handlers/responses"
+	"github.com/andrewkilp/CSC4330_Project6/packages/go/repository"
 	"net/http"
 )
 
-func registerApprovals(mux *http.ServeMux, store calls.DraftStore, sessions *auth.Sessions, origin string, development bool) error {
-	service := conversation.DurableApprovals{}
+func registerApprovals(mux *http.ServeMux, store calls.DraftStore, sessions *auth.Sessions, origin string, development bool, publish func(...repository.Event)) error {
+	service := conversation.DurableApprovals{Publish: publish}
 	if source, ok := store.(conversation.ApprovalStore); ok && !nilStore(source) {
 		service.Store = source
 	}

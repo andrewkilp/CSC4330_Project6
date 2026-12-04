@@ -55,8 +55,15 @@ func configuredRouterWithStart(environment string, store calls.DraftStore, origi
 	sessions := auth.NewSessions()
 	session.Register(mux, sessions, environment != "" && environment != "development")
 	calls.RegisterDrafts(mux, calls.NewDraftHandler(store, sessions))
-	calls.RegisterStart(mux, calls.NewStartHandler(starter, sessions))
-	if err := registerApprovals(mux, store, sessions, origin, environment == "" || environment == "development"); err != nil {
+	var callStarter calls.CallStarter = starter
+	if cs, ok := store.(conversationStore); ok && store != nil {
+		// Mock calls play a scripted fictional business (demo placeholder until the
+		// real pipeline is mounted), and owners can steer them with instructions.
+		callStarter = mockStarter{inner: starter, mock: newMockConversations(cs, rt.publish, rt.calls.End)}
+		registerInstructions(mux, cs, sessions.RequireOwner, rt.publish)
+	}
+	calls.RegisterStart(mux, calls.NewStartHandler(callStarter, sessions))
+	if err := registerApprovals(mux, store, sessions, origin, environment == "" || environment == "development", rt.publish); err != nil {
 		return nil, err
 	}
 	if err := registerCallEvents(mux, store, sessions, rt.hub); err != nil {

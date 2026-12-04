@@ -250,3 +250,28 @@ export async function getCall(
     throw new CallRequestError("internal", 500);
   return call;
 }
+
+// POST /v1/calls/{id}/start. The idempotency key must be reused for retries of the
+// same press, so a request that reached the server can never dial twice.
+export async function startCall(
+  baseUrl: string,
+  id: string,
+  idempotencyKey: string,
+  signal?: AbortSignal,
+): Promise<Call> {
+  const data = await postCallAction(
+    baseUrl,
+    id,
+    "start",
+    { idempotency_key: idempotencyKey },
+    200,
+    signal,
+  );
+  try {
+    const call = parseCall(data);
+    if (call.id.toLowerCase() !== id.toLowerCase()) throw new Error("call");
+    return call;
+  } catch {
+    throw new CallRequestError("internal", 500);
+  }
+}
